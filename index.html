@@ -954,6 +954,11 @@ body[data-tab="piece"] #mainContent { overflow-anchor: none; }
 :root { --piece-band-dark: #17191e; --piece-band-light: #999fa9; --piece-paper: #f5f6f8; --piece-side: #dbe0e7; --piece-edge: #b7c0cb; }
 .piece-diagram { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .piece-diagram figure { margin: 0; padding: 8px; text-align: center; background: var(--surface-2); border-radius: 10px; align-self: stretch; }
+.piece-diagram[data-mode="fill"] { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.piece-diagram[data-mode="fill"] > figure:first-child { grid-row: span 2; display: grid; align-content: center; }
+.piece-diagram[data-mode="fill"] > span { display: none; }
+.piece-diagram[data-mode="fill"] > figure:nth-of-type(n + 2) svg { height: clamp(62px, 11dvh, 115px); }
+#pieceGap { border: 1px dashed var(--accent); color: var(--accent); }
 .piece-diagram svg { display: block; width: 100%; height: clamp(104px, 24dvh, 230px); }
 #tab-piece #pieceChoices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #pieceChoices .choice svg { height: clamp(68px, 15dvh, 145px); }
@@ -1163,17 +1168,19 @@ body[data-tab="piece"] #mainContent { overflow-anchor: none; }
       <h2 class="section-title">ชิ้นส่วนประกอบ</h2>
       <div class="panel qcard practice-card">
         <div class="practice-prompt">
-          <div><h3>1. ดูรูปก่อนและหลังถอดชิ้นส่วน</h3><p class="qtext" id="piecePrompt">ชิ้นส่วนใดหายไปจากรูปเต็ม ลองเทียบตำแหน่งแถบดำและเทากับรอยต่อ</p></div>
+          <div><h3 id="pieceStep">1. ดูรูปก่อนและหลังถอดชิ้นส่วน</h3><p class="qtext" id="piecePrompt">ชิ้นส่วนใดหายไปจากรูปเต็ม ลองพลิกชิ้นส่วนในใจแล้วเทียบแถบดำและเทากับรอยต่อ</p></div>
           <div class="practice-controls"><div class="score" id="pieceScore"></div>
             <div class="timebox"><span class="timer" id="pieceTime" role="timer" aria-label="เวลา">0:00</span><select id="pieceLimit" aria-label="เวลาต่อข้อ"><option value="0">ไม่จำกัดเวลา</option><option value="30">30 วินาที/ข้อ</option><option value="60" selected>60 วินาที/ข้อ</option><option value="90">90 วินาที/ข้อ</option></select></div>
+            <div class="seg" id="pieceMode" role="group" aria-label="รูปแบบโจทย์"><button type="button" data-mode="remove" aria-pressed="true">ถอดชิ้นส่วน</button><button type="button" data-mode="fill" aria-pressed="false">เติมชิ้นที่หายไป</button></div>
             <div class="seg" id="pieceLevel" role="group" aria-label="ระดับความยาก"><button type="button" data-level="easy" aria-pressed="true">ง่าย</button><button type="button" data-level="hard" aria-pressed="false">ยาก</button></div>
           </div>
         </div>
         <div class="tbar" aria-hidden="true"><i id="pieceBar"></i></div>
-        <div class="piece-diagram">
+        <div class="piece-diagram" id="pieceDiagram">
           <figure><svg id="pieceFull" viewBox="0 0 160 160" role="img" aria-label="รูปทรงเต็มก่อนถอดชิ้นส่วน"></svg><figcaption>รูปเต็ม</figcaption></figure>
           <span aria-hidden="true">→</span>
-          <figure><svg id="pieceRest" viewBox="0 0 160 160" role="img" aria-label="รูปทรงหลังถอดชิ้นส่วน ลายบนผิวแสดงรอยต่อที่เปิดออก"></svg><figcaption>หลังถอดชิ้นส่วน · เทียบลายที่รอยต่อ</figcaption></figure>
+          <figure><svg id="pieceRest" viewBox="0 0 160 160" role="img" aria-label="รูปทรงหลังถอดชิ้นส่วน ลายบนผิวแสดงรอยต่อที่เปิดออก"></svg><figcaption id="pieceRestCaption">หลังถอดชิ้นส่วน · เทียบลายที่รอยต่อ</figcaption></figure>
+          <figure id="pieceGap" hidden><svg id="pieceMissing" viewBox="0 0 140 140" role="img" aria-label="ชิ้นส่วนที่ต้องหา"></svg><figcaption id="pieceMissingCaption">ชิ้นส่วนที่ต้องหา</figcaption></figure>
         </div>
         <section class="practice-answers" aria-labelledby="pieceChoose">
           <h3 id="pieceChoose">2. เลือกชิ้นที่หายไป</h3>
@@ -2383,14 +2390,40 @@ mainContent.addEventListener("scroll", () => {
 }, { passive: true });
 
 /* ================= MISSING COMPONENT ================= */
-const pieceShapes = [
-  [[0,0,0],[1,0,0],[2,0,0],[3,0,0]],
-  [[0,0,0],[1,0,0],[2,0,0],[0,0,1]],
-  [[0,0,0],[1,0,0],[0,0,1],[1,0,1]],
-  [[0,0,0],[1,0,0],[2,0,0],[1,0,1]],
-  [[0,0,0],[1,0,0],[1,0,1],[2,0,1]],
-  [[0,0,0],[1,0,0],[0,0,1],[0,-1,0]]
-];
+function buildPieceBanks() {
+  const floor = Array.from({ length: 8 }, (_, i) => [i % 4, 0, Math.floor(i / 4)]);
+  const banks = { easy: [], hard: [] };
+  for (let mask = 1; mask < 1 << floor.length; mask++) {
+    const footprint = floor.filter((_, i) => mask & (1 << i));
+    if (footprint.length < 3 || footprint.length > 6) continue;
+    const connected = new Set([footprint[0]]);
+    for (const [x,,z] of connected) {
+      for (const cell of footprint) {
+        if (Math.abs(x - cell[0]) + Math.abs(z - cell[2]) === 1) connected.add(cell);
+      }
+    }
+    if (connected.size !== footprint.length) continue;
+    if (footprint.length <= 5) banks.easy.push(footprint);
+    if (footprint.length < 4) continue;
+    for (const [x,,z] of footprint) {
+      const upper = [x,-1,z];
+      banks.hard.push([...footprint, upper]);
+      for (const [nx,,nz] of footprint) {
+        if (nz === z && nx === x + 1 || nx === x && nz === z + 1) {
+          banks.hard.push([...footprint, upper, [nx,-1,nz]]);
+        }
+      }
+    }
+  }
+  for (const level of Object.keys(banks)) {
+    const unique = new Map(banks[level].map(shape => [T.canon(shape), shape]));
+    banks[level] = Array.from(unique.values());
+  }
+  return banks;
+}
+const pieceBanks = buildPieceBanks();
+const pieceDecks = { easy: [], hard: [] };
+const lastPiece = { easy: -1, hard: -1 };
 function pieceSurface({ normal }) {
   return normal[1] === -1 ? "var(--piece-paper)" : normal[0] ? "var(--piece-side)" : "var(--piece-edge)";
 }
@@ -2398,7 +2431,7 @@ function piecePattern(id) {
   return '<defs><pattern id="' + id + '" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--piece-paper)"/><circle cx="1.5" cy="1.5" r=".85" fill="var(--piece-band-dark)"/><circle cx="4" cy="4" r=".65" fill="var(--piece-band-dark)"/></pattern></defs>';
 }
 const pieceLetters = [...LET, 'จ'];
-const pieceState = { level: 'easy', total: 0, right: 0, answer: -1, done: false, last: -1 };
+const pieceState = { mode: 'remove', answerArt: '', level: 'easy', total: 0, right: 0, answer: -1, done: false, last: -1 };
 const piecePermutations = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
 const pieceTimer = QTimer('piece', $('#tab-piece'), () => finishPiece(-1));
 $('#pieceLevel').addEventListener('click', event => {
@@ -2408,21 +2441,52 @@ $('#pieceLevel').addEventListener('click', event => {
   $$('#pieceLevel button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
   newPiece();
 });
+$('#pieceMode').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || button.dataset.mode === pieceState.mode) return;
+  pieceState.mode = button.dataset.mode;
+  $$('#pieceMode button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  newPiece();
+});
 function newPiece() {
+  const fill = pieceState.mode === 'fill';
+  $('#pieceDiagram').dataset.mode = pieceState.mode;
+  $('#pieceGap').hidden = !fill;
+  $('#pieceStep').textContent = fill ? '1. ดูรูปเต็มและชิ้นที่ให้มา' : '1. ดูรูปก่อนและหลังถอดชิ้นส่วน';
+  $('#pieceRestCaption').textContent = fill ? 'ชิ้นที่ให้มา' : 'หลังถอดชิ้นส่วน · เทียบลายที่รอยต่อ';
+  $('#pieceRest').setAttribute('aria-label', fill ? 'ชิ้นที่ให้มา พร้อมลายที่รอยต่อ' : 'รูปหลังถอดชิ้นส่วน พร้อมลายที่รอยต่อ');
+  $('#pieceMissingCaption').textContent = 'ชิ้นส่วนที่ต้องหา';
+  $('#pieceMissing').setAttribute('aria-label', 'ชิ้นส่วนที่ต้องหา');
+  $('#pieceMissing').innerHTML = '<text x="70" y="96" text-anchor="middle" font-size="76" fill="currentColor">?</text>';
   const hard = pieceState.level === 'hard';
   $('#piecePrompt').textContent = hard
-    ? 'หมุนชิ้นส่วนในใจ แล้วเทียบตำแหน่งแถบดำ เทา และลายจุดกับรอยต่อ'
-    : 'ชิ้นส่วนใดหายไปจากรูปเต็ม ลองเทียบตำแหน่งแถบดำและเทากับรอยต่อ';
+    ? 'หมุนชิ้นส่วนในใจ แล้วเทียบตำแหน่งแถบและลายบนรอยต่อ'
+    : 'ชิ้นส่วนใดหายไปจากรูปเต็ม ลองพลิกชิ้นส่วนในใจแล้วเทียบแถบดำและเทากับรอยต่อ';
+  if (fill) $('#piecePrompt').textContent = 'เลือกชิ้นที่เติมช่อง ? ให้พอดีกับรูปเต็ม ดูหน้าที่ประกบกันก่อน แล้วเทียบตำแหน่งลาย';
   $('#pieceLimit').disabled = false;
   const base = [[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,0,1],[1,0,1],[2,0,1],[3,0,1]];
   base.push(T.rndInt(2) ? [0,0,2] : [3,0,2]);
-  const order = T.shuffle(pieceShapes.map((_, index) => index), T.rndInt);
-  const selected = order.find(index => index !== pieceState.last);
-  const removed = pieceShapes[selected].map(([x,y,z]) => [x,y-1,z]);
+  const level = pieceState.level, bank = pieceBanks[level];
+  const deck = pieceDecks[level];
+  if (!deck.length) {
+    deck.push(...T.shuffle(bank.map((_, index) => index), T.rndInt));
+    if (deck.at(-1) === lastPiece[level]) deck.unshift(deck.pop());
+  }
+  const selected = deck.pop();
+  lastPiece[level] = selected;
+  const removed = bank[selected].map(([x,y,z]) => [x,y-1,z]);
   const contact = removed.filter(cell => cell[1] === -1);
+  if (fill) {
+    const supports = new Set(contact.map(([x,,z]) => T.key([x,0,z])));
+    // Trim unsupported corners for different outlines around the joint.
+    for (const [x,z] of [[0,0],[3,0]]) {
+      const key = T.key([x,0,z]);
+      if (!supports.has(key) && T.rndInt(2)) base.splice(base.findIndex(cell => T.key(cell) === key), 1);
+    }
+  }
   const region = new Map(T.shuffle(contact, T.rndInt).slice(0, 3).map(([x,,z], i) => [x + "," + z, i]));
   const choices = T.shuffle(piecePermutations.slice(), T.rndInt).slice(0, 5);
-  const dotted = hard;
+  const dotted = hard && (fill || T.rndInt(3) !== 0);
   const markedSurface = (pattern, id, x, z) => {
     const slot = region.get(x + "," + z);
     if (slot === undefined) return "var(--piece-paper)";
@@ -2432,26 +2496,50 @@ function newPiece() {
   pieceState.answer = T.rndInt(choices.length);
   pieceState.done = false;
   const full = base.concat(removed), removedKeys = new Set(removed.map(T.key));
-  const scale = fitScale(full, T.ISO, 160);
-  const turn = T.rndInt(2) ? 1 : -1;
-  const choiceShape = hard ? T.rotVox(removed, T.worldRot(1, turn)) : removed;
+  const quarterTurns = [0, 2].flatMap(axis => [-1, 1].map(sign => T.worldRot(axis, sign)));
+  const assemblyTurns = quarterTurns.filter(matrix => T.ISO(T.apply(matrix, [0,-1,0]))[2] > 0);
+  const assemblyTurn = fill && (hard || T.rndInt(2)) ? assemblyTurns[T.rndInt(assemblyTurns.length)] : null;
+  const shownFull = assemblyTurn ? T.rotVox(full, assemblyTurn) : full;
+  const shownBase = assemblyTurn ? T.rotVox(base, assemblyTurn) : base;
+  const originalCell = new Map(shownBase.map((cell, i) => [T.key(cell), base[i]]));
+  const jointNormal = T.key(assemblyTurn ? T.apply(assemblyTurn, [0,-1,0]) : [0,-1,0]);
+  const scale = fitScale(shownFull, T.ISO, 160);
+  // Show the actual mating face of the detached part.
+  const turns = hard ? [0, 2].map(axis => [-1, 1].map(sign => T.worldRot(axis, sign))).flat()
+    .filter(matrix => T.ISO(T.apply(matrix, [0, 1, 0]))[2] > 0) : [[[1,0,0],[0,-1,0],[0,0,-1]]];
+  const rotation = turns[T.rndInt(turns.length)];
+  const contactNormal = T.key(T.apply(rotation, [0, 1, 0]));
+  const choiceShape = T.rotVox(removed, rotation);
   const choiceScale = fitScale(choiceShape, T.ISO, 140);
   const sourceCell = new Map(choiceShape.map((cell, i) => [T.key(cell), removed[i]]));
-  $('#pieceFull').innerHTML = voxelSVGInner(full, T.ISO, scale, 160, pieceSurface);
-  $('#pieceRest').innerHTML = piecePattern('piece-rest-dots') + voxelSVGInner(base, T.ISO, scale, 160, face => {
-    const neighbor = face.cell.map((coord, i) => coord + face.normal[i]);
+  $('#pieceFull').innerHTML = voxelSVGInner(shownFull, T.ISO, scale, 160, pieceSurface);
+  $('#pieceRest').innerHTML = piecePattern('piece-rest-dots') + voxelSVGInner(shownBase, T.ISO, scale, 160, face => {
+    if (T.key(face.normal) !== jointNormal) return pieceSurface(face);
+    const [x,y,z] = originalCell.get(T.key(face.cell));
+    const neighbor = [x, y - 1, z];
     return removedKeys.has(T.key(neighbor)) ? markedSurface(choices[pieceState.answer], 'piece-rest-dots', neighbor[0], neighbor[2]) : pieceSurface(face);
   });
+  const faceKey = ({ cell, normal }) => T.key(cell) + "|" + T.key(normal);
+  const otherFaces = fill && hard ? T.voxelPolys(choiceShape, T.ISO)
+    .filter(face => T.key(face.normal) !== contactNormal).slice(0, 3) : [];
+  const drawChoice = (pattern, id, wrongFace = false) => piecePattern(id) + voxelSVGInner(choiceShape, T.ISO, choiceScale, 140, face => {
+    if (wrongFace) {
+      const slot = otherFaces.findIndex(candidate => faceKey(candidate) === faceKey(face));
+      return slot < 0 ? pieceSurface(face) : ["var(--piece-band-dark)", "var(--piece-band-light)", "url(#" + id + ")"][pattern[slot]];
+    }
+    const [x,y,z] = sourceCell.get(T.key(face.cell));
+    if (y !== -1 || T.key(face.normal) !== contactNormal || !region.has(x + "," + z)) return pieceSurface(face);
+    return markedSurface(pattern, id, x, z);
+  });
+  const wrongFaces = otherFaces.length === 3 ? choices.map((_, i) => i).filter(i => i !== pieceState.answer).slice(0, 2) : [];
   $('#pieceChoices').innerHTML = choices.map((pattern, i) => {
-    const id = 'piece-choice-dots-' + i;
-    const figure = voxelSVGInner(choiceShape, T.ISO, choiceScale, 140, face => {
-      if (face.normal[1] !== -1) return pieceSurface(face);
-      const [x,,z] = sourceCell.get(T.key(face.cell));
-      return markedSurface(pattern, id, x, z);
-    });
+    const figure = drawChoice(pattern, 'piece-choice-dots-' + i, wrongFaces.includes(i));
     return '<button class="choice" type="button" data-i="' + i + '" aria-label="ชิ้นส่วน ' + pieceLetters[i] + '"><span class="ltr">' +
-      pieceLetters[i] + '</span><svg viewBox="0 0 140 140" aria-hidden="true">' + piecePattern(id) + figure + '</svg><span class="why"></span></button>';
+      pieceLetters[i] + '</span><svg viewBox="0 0 140 140" aria-hidden="true">' + figure + '</svg><span class="why"></span></button>';
   }).join('');
+  if (fill) {
+    pieceState.answerArt = drawChoice(choices[pieceState.answer], 'piece-reveal-dots');
+  }
   $('#pieceScore').textContent = 'ข้อ ' + (pieceState.total + 1) + ' · ตอบถูก ' + pieceState.right;
   $('#pieceFeedback').textContent = 'เฉลยจะแสดงหลังเลือกคำตอบ';
   $('#pieceNext').disabled = true;
@@ -2482,6 +2570,11 @@ function finishPiece(index, keyboard = false) {
   $('#pieceScore').textContent = 'ข้อ ' + pieceState.total + ' · ตอบถูก ' + pieceState.right;
   const result = correct ? '✓ ถูกต้อง' : index < 0 ? 'หมดเวลา' : '✗ ยังไม่ใช่';
   $('#pieceFeedback').textContent = result + ' · คำตอบคือข้อ ' + pieceLetters[pieceState.answer] + ' · ใช้เวลา ' + seconds + ' วินาที';
+  if (pieceState.mode === 'fill') {
+    $('#pieceMissing').innerHTML = pieceState.answerArt;
+    $('#pieceMissingCaption').textContent = 'ชิ้นส่วนที่ถูก';
+    $('#pieceMissing').setAttribute('aria-label', 'รูปชิ้นส่วนคำตอบ');
+  }
   const next = $('#pieceNext');
   next.disabled = false;
   if (keyboard) next.focus({ preventScroll: true });
