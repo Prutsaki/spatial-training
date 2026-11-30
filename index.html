@@ -1,0 +1,2504 @@
+<!doctype html><html lang="th"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>
+/* Hallmark v2.0.0 | existing Thai spatial practice | signature: large interactive models */
+/* critique: exercise images and controls should use the available viewport. */
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--ink)}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<meta name="theme-color" content="#edf2f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1322" media="(prefers-color-scheme: dark)">
+<meta name="description" content="ฝึกพับกล่อง หาภาพต่าง และเทียบการหมุนรูปทรงสามมิติ">
+<title>ห้องฝึกมิติสัมพันธ์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Itim&display=swap">
+<style>
+/* Layout: one column header, segmented tabs, then a stage + side panel (lab) or a single question card (quizzes). */
+:root {
+  --bg: #f2f4f9; --surface: #ffffff; --surface-2: #e9edf6; --ink: #131a2e; --muted: #566080; --line: #d3d9e9;
+  --accent: #2748d8; --accent-ink: #ffffff; --accent-soft: #e0e7ff; --warm: #e0570b;
+  --good: #0f7b57; --good-soft: #dcf3ea; --bad: #c42b2b; --bad-soft: #fbe3e3; --grid: #d6dcea; --back: #c5cde2;
+  --face-selected: rgba(39, 72, 216, .16);
+  --face-opposite: rgba(224, 87, 11, .16);
+  --voxel-edge: rgba(8, 16, 48, .7);
+  --f-display: 'Itim', system-ui, sans-serif;
+  --f-body: 'Itim', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'Itim', ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1322; --surface: #161d33; --surface-2: #1f2842; --ink: #e7ebf8; --muted: #9aa3bf; --line: #2a3453;
+    --accent: #8aa5ff; --accent-ink: #0e1322; --accent-soft: #232f5c; --warm: #ff9a52;
+    --good: #46d3a0; --good-soft: #14322b; --bad: #ff8686; --bad-soft: #3a1b22; --grid: #232c48; --back: #2b3556;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1322; --surface: #161d33; --surface-2: #1f2842; --ink: #e7ebf8; --muted: #9aa3bf; --line: #2a3453;
+  --accent: #8aa5ff; --accent-ink: #0e1322; --accent-soft: #232f5c; --warm: #ff9a52;
+  --good: #46d3a0; --good-soft: #14322b; --bad: #ff8686; --bad-soft: #3a1b22; --grid: #232c48; --back: #2b3556;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.65;
+  padding-block: 12px 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin-inline: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-family: var(--f-display); font-weight: 600; font-size: clamp(28px, 5vw, 40px); line-height: 1.25; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 500; font-size: 17px; line-height: 1.4; }
+.lede { color: var(--muted); margin-top: 8px; max-width: 60ch; }
+
+/* tabs */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; margin: 20px 0 18px; }
+.tabs button { font: 600 15px var(--f-body); min-height: 44px; padding: 8px 6px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1px var(--line); }
+
+.btn { font: 600 14px var(--f-body); min-height: 42px; padding: 8px 16px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn[disabled] { background: var(--surface-2); color: var(--muted); cursor: default; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+
+/* lab */
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.stage {
+  position: relative; height: clamp(250px, 52vh, 460px); overflow: hidden; border-radius: 12px; border: 1px solid var(--line);
+  background-color: var(--surface); background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px); background-size: 20px 20px;
+  perspective: 1100px; perspective-origin: 50% 45%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.stage:active { cursor: grabbing; }
+.orbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.netroot { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.cell { position: absolute; transform-style: preserve-3d; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face svg { display: block; width: 100%; height: 100%; }
+.face.back { transform: rotateY(180deg); background: var(--back); border: 1px solid var(--line); }
+.face.front::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.cell.hl .face.front::after { opacity: 1; box-shadow: inset 0 0 0 6px var(--accent); background: var(--face-selected); }
+.cell.hl2 .face.front::after { opacity: 1; box-shadow: inset 0 0 0 6px var(--warm); background: var(--face-opposite); }
+.stage .hint { position: absolute; left: 12px; bottom: 10px; font-size: 13px; color: var(--muted); pointer-events: none; }
+.foldbar { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.foldbar input[type=range] { flex: 1 1 160px; min-width: 0; accent-color: var(--accent); height: 28px; }
+
+.side { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
+.picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.picker button { aspect-ratio: 1; padding: 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; display: grid; place-items: center; }
+.picker button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.picker svg { width: 100%; height: 100%; }
+.labnet { display: grid; place-items: center; padding: 10px; border-radius: 10px; background: var(--surface-2); }
+.labnet svg { max-width: 100%; height: auto; max-height: clamp(90px, 17vh, 170px); cursor: pointer; }
+.info { font-size: 14px; color: var(--muted); min-height: 3.3em; }
+.chip { display: inline-block; width: .9em; height: .9em; border-radius: 3px; border: 1px solid var(--line); margin-right: .3em; vertical-align: -1px; }
+.info b { color: var(--ink); font-weight: 600; }
+
+.tips { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tip { padding: 10px 14px; }
+.tip h3 { font-family: var(--f-display); font-weight: 500; font-size: 15px; margin-bottom: 4px; color: var(--accent); }
+.tip p { font-size: 13px; line-height: 1.55; color: var(--muted); }
+
+/* quizzes */
+.qhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.score { font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; padding: 3px; background: var(--surface-2); border-radius: 10px; gap: 2px; }
+.seg button { font: 600 14px var(--f-body); min-height: 36px; padding: 4px 16px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1px var(--line); }
+.timebox { display: flex; align-items: center; gap: 8px; }
+.timer { font-family: var(--f-mono); font-weight: 500; font-size: 22px; min-width: 3.2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.timer.low { color: var(--bad); }
+.timebox select { font: 500 14px var(--f-body); min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.tbar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.tbar i { display: block; height: 100%; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s linear; }
+.tbar.low i { background: var(--bad); }
+/* quiz cards: everything for one question fits one screen; sizes follow viewport height */
+.qcard { padding: 14px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 16px; align-content: start; }
+.qcard > .qhead, .qcard > .tbar { grid-column: 1 / -1; margin: 0; }
+.qleft { display: contents; }
+.qtext { font-weight: 500; font-size: 15px; line-height: 1.55; }
+.qtip { font-size: 14px; color: var(--muted); padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
+.qnet { display: grid; place-items: center; padding: 10px; background: var(--surface-2); border-radius: 10px; flex: 1 1 auto; }
+.qrow { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.qrow .qtext { flex: 1; min-width: 0; }
+.seg.sm { flex: none; }
+.seg.sm button { min-height: 32px; padding: 2px 12px; font-size: 13px; }
+.r3d { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; padding: 8px; border-radius: 10px; background: var(--surface-2); min-width: 0; }
+.r3dstages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.rcell { position: relative; height: clamp(120px, 22vh, 240px); overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); perspective: 900px; }
+.rorbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.robj, .rvox, .raxg, .rdot { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.rf { position: absolute; display: block; box-sizing: border-box; border: 1px solid var(--voxel-edge); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.rib { position: absolute; height: 3px; background: var(--warm); }
+.rdot i { position: absolute; display: block; border-radius: 50%; background: var(--warm); }
+.rlab { position: absolute; left: 8px; bottom: 6px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.rbar { display: flex; align-items: center; gap: 8px; }
+.rbar input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
+.rbar .btn { min-height: 36px; padding: 4px 14px; }
+.robj.smooth { transition: transform .35s ease; }
+.rbar.xyz { flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
+.xg { display: flex; align-items: center; gap: 4px; }
+.xg b { font: 600 14px var(--f-mono); width: 14px; text-align: center; }
+.rbar.xyz .btn { min-width: 38px; padding: 4px 8px; font-size: 17px; line-height: 1; }
+.rnote .ok { color: var(--good); font-weight: 600; }
+.rnote { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.analogy { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px; border-radius: 10px; background: var(--surface-2); flex: 1 1 auto; align-content: center; }
+.afig { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px; min-width: 0; }
+.afig svg { display: block; width: 100%; height: clamp(64px, 14vh, 130px); }
+.afig.unk { color: var(--accent); border-style: dashed; border-color: var(--accent); }
+.afig.shown { color: var(--good); border-style: solid; border-color: var(--good); background: var(--good-soft); }
+.arrow { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 22px; color: var(--muted); line-height: 1; text-align: center; }
+.arrow small { font: 600 12px var(--f-mono); color: var(--accent); line-height: 1.2; }
+.analogy.multi { gap: 10px 4px; }
+.analogy.multi .afig svg { height: clamp(54px, 11vh, 100px); }
+.qnet svg { width: auto; max-width: 100%; height: clamp(90px, 27vh, 240px); display: block; }
+.qfoot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; min-height: 96px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.choice { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; min-width: 0; }
+.choice:hover:not([disabled]) { border-color: var(--accent); }
+.choice svg { width: 100%; height: clamp(84px, 21vh, 200px); display: block; }
+.choice .ltr { position: absolute; top: 8px; left: 10px; font-family: var(--f-display); font-weight: 600; font-size: 16px; color: var(--muted); }
+.choice .why { font-size: 12.5px; line-height: 1.4; color: var(--muted); text-align: center; min-height: 2.8em; }
+.choice[disabled] { cursor: default; }
+.choice.ok { border-color: var(--good); background: var(--good-soft); }
+.choice.bad { border-color: var(--bad); background: var(--bad-soft); }
+.choice.ok .ltr { color: var(--good); }
+.choice.bad .ltr { color: var(--bad); }
+.fb { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.5; min-height: 76px; }
+.fb p + p { font-size: 13px; color: var(--muted); }
+.fb .good { color: var(--good); }
+.fb .bad { color: var(--bad); }
+.fb p + p { margin-top: 6px; }
+.qactions { display: flex; flex-direction: column; gap: 8px; }
+.viewer { padding: 10px; border-radius: 10px; background: var(--surface-2); }
+.viewer > p { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; }
+.vpair svg { height: clamp(90px, 19vh, 190px); }
+.vpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.vpair figure { margin: 0; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px; min-width: 0; }
+.vpair svg { width: 100%; height: auto; display: block; }
+.vpair figcaption { font-size: 13px; color: var(--muted); }
+
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.top .tabs { margin: 0; flex: 0 1 680px; min-width: min(100%, 300px); }
+body { padding-block: 12px 16px; }
+h1 { font-size: clamp(22px, 3.2vw, 28px); }
+@media (min-width: 821px) {
+  .qcard { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .qleft { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .qfoot { margin-top: auto; }
+}
+@media (max-width: 820px) {
+  .qleft > .qtext, .qleft > .qrow { order: 1; }
+  .qleft > .qnet, .qleft > .qtip, .qleft > .analogy, .qleft > .r3d { order: 2; }
+  .afig svg { height: clamp(60px, 12vh, 110px); }
+  .qcard > .choices { order: 3; }
+  .qleft > .qfoot { order: 4; }
+  .qleft > .viewer { order: 5; }
+  .qfoot { min-height: 0; }
+  .fb { min-height: 0; }
+  .qnet svg { height: clamp(84px, 16vh, 150px); }
+  .choice svg { height: clamp(76px, 14vh, 130px); }
+  .vpair svg { height: clamp(84px, 16vh, 140px); }
+  .choice .why { min-height: 2.4em; }
+  .lab-grid { grid-template-columns: minmax(0, 1fr); }
+  .tips { grid-template-columns: minmax(0, 1fr); }
+  .stage { height: 340px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Shared lesson workspace */
+:root {
+  --bg: #edf2f6;
+  --surface: #fff;
+  --surface-2: #eef4f8;
+  --ink: #172942;
+  --muted: #42566f;
+  --line: #cfdce7;
+  --accent: #165c85;
+  --accent-soft: #dceefa;
+  --axis-x: #ad343e;
+  --axis-y: #226e49;
+  --axis-z: #205cab;
+  --hero: #172e47;
+  --hero-text: #eef8ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --axis-x: #ff9eac;
+    --axis-y: #91e4af;
+    --axis-z: #9bc8ff;
+  }
+}
+:root[data-theme="dark"] { --axis-x: #ff9eac; --axis-y: #91e4af; --axis-z: #9bc8ff; }
+body { padding-block: clamp(12px, 3vw, 32px) 36px; }
+.wrap { max-width: 1160px; }
+.top { display: grid; gap: 14px; margin-bottom: 24px; }
+.top h1 { font-size: clamp(28px, 4.5vw, 46px); line-height: 1.25; }
+.top .tabs { min-width: 0; padding: 6px; gap: 6px; background: var(--surface); border: 1px solid var(--line); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.tabs button:hover:not([aria-selected="true"]) { background: var(--surface-2); }
+.section-title { font-size: clamp(21px, 3vw, 28px); margin-bottom: 12px; }
+.panel, .stage { border-radius: 16px; }
+.lab-grid { gap: 18px; }
+.lab-grid > div:first-child { display: grid; gap: 10px; min-width: 0; }
+.side, .tip { padding: clamp(14px, 2vw, 22px); }
+.stage { height: clamp(255px, 47vh, 450px); }
+.foldbar { margin: 0; }
+.qcard { padding: clamp(12px, 2.3vw, 26px); gap: 14px 22px; }
+.qhead { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.qtext { font-size: 1.02rem; font-weight: 600; }
+.qrow { flex-wrap: wrap; }
+.qrow .qtext { flex-basis: 100%; }
+.qfoot { min-height: 0; }
+.fb:empty { display: none; }
+.choice .why:empty { display: none; }
+.choice.picked { border-color: var(--accent); background: var(--accent-soft); }
+.choice .ltr { top: 7px; left: 8px; padding: 0 8px; border-radius: 6px; background: var(--surface-2); }
+.choice svg { margin-top: 10px; }
+.seg button, .seg.sm button, .btn, .timebox select, .picker button { min-height: 44px; }
+.rotation-header { margin-bottom: 12px; }
+.rotation-header .section-title { margin-bottom: 4px; }
+.rotation-header p { color: var(--muted); }
+.rotation-path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.rotation-path button {
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 15px var(--f-body);
+  cursor: pointer;
+}
+.rotation-path button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.rotation-path button:disabled { color: var(--muted); background: var(--surface-2); cursor: default; }
+.axis-mark { display: inline-block; min-width: 1.55em; margin-right: 2px; border: 1px solid currentColor; border-radius: 6px; }
+.axis-x { color: var(--axis-x); }
+.axis-y { color: var(--axis-y); }
+.axis-z { color: var(--axis-z); }
+#rotBarXYZ .btn { min-width: 44px; }
+#rotMode { max-width: 100%; flex-wrap: wrap; }
+.rotation-answers { display: grid; gap: 12px; min-width: 0; align-content: start; }
+#rotAnswerFooter { margin-top: 0; align-items: center; }
+@media (max-width: 820px) { .rotation-answers { order: 3; } }
+.exam-results { padding: clamp(14px, 3vw, 28px); }
+.exam-results h3 { font-size: 1.35rem; margin-bottom: 12px; }
+#rotReview { display: grid; gap: 8px; margin-bottom: 16px; }
+#rotReview details { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+#rotReview summary .good { color: var(--good); }
+#rotReview summary .bad { color: var(--bad); }
+.review-status-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#rotReview summary { min-height: 44px; padding: 9px 0; cursor: pointer; font-weight: 600; }
+.review-shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-block: 12px; }
+.review-shapes figure { margin: 0; text-align: center; border-radius: 8px; background: var(--surface-2); padding: 4px; }
+.review-shapes svg { display: block; width: 100%; height: clamp(64px, 13vh, 120px); }
+.review-shapes figcaption { font-size: .875rem; }
+@media (min-width: 821px) {
+  .qcard { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .qleft { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+}
+@media (max-width: 560px) {
+  .top .tabs, .rotation-path, .review-shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qfoot { grid-template-columns: minmax(0, 1fr); }
+  .qactions { align-items: flex-start; }
+}
+
+/* Fit the rotation question and its feedback into a typical browser viewport. */
+body[data-tab="rot"] { padding-block: 8px; }
+body[data-tab="rot"] .top { margin-bottom: 8px; }
+body[data-tab="rot"] .top .tabs { padding: 4px; }
+#tab-rot .rotation-header { margin-bottom: 6px; }
+#tab-rot .rotation-header .section-title { margin-bottom: 0; font-size: clamp(19px, 2.5vw, 24px); }
+#tab-rot .rotation-header p { font-size: .9rem; line-height: 1.35; }
+#tab-rot .rotation-path { gap: 6px; margin-bottom: 8px; }
+#tab-rot .rotation-path button { min-height: 44px; }
+#rotQuestion {
+  padding: clamp(8px, 1.5vw, 14px);
+  gap: 8px 14px;
+}
+#rotQuestion .qhead { padding-bottom: 4px; }
+#rotQuestion .qrow, #rotQuestion .rotation-answers, #rotQuestion .choices { gap: 6px; }
+#rotQuestion .qtext { font-size: .98rem; line-height: 1.35; }
+#rotQuestion .analogy { padding: 6px; gap: 6px; }
+#rotQuestion .afig svg { height: clamp(40px, 12dvh, 104px); }
+#rotQuestion .choice { padding: 6px; gap: 0; }
+#rotQuestion .choice svg { height: clamp(48px, 15dvh, 130px); margin-top: 4px; }
+#rotQuestion .choice .why { min-height: 0; }
+#rotQuestion .fb { min-height: 0; padding: 6px 8px; }
+#rotQuestion .rcell { height: clamp(84px, 19dvh, 175px); }
+#rotQuestion:has(#rotBarXYZ:not([hidden])) .afig svg { height: clamp(35px, 7dvh, 64px); }
+@media (max-width: 820px) {
+  #rotQuestion .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #rotQuestion .choice .ltr { position: static; align-self: start; padding-inline: 5px; }
+  #rotQuestion .choice svg { height: clamp(42px, 9dvh, 76px); }
+  #rotQuestion .afig svg { height: clamp(40px, 8dvh, 74px); }
+  #rotQuestion .rcell { height: clamp(78px, 13dvh, 120px); }
+  #rotAnswerFooter { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 390px) {
+  #rotAnswerFooter { grid-template-columns: minmax(0, 1fr); }
+  #rotAnswerFooter .qactions .btn { width: 100%; }
+  #tab-rot .rotation-path button, body[data-tab="rot"] .tabs button { padding-inline: 3px; }
+}
+/* Keep the document still while working in the rotation tab. */
+html { overflow: hidden; }
+body {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-top: max(8px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+body .wrap {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+}
+body[data-tab="rot"] .top .tabs { width: 100%; }
+body main {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+@media (min-width: 821px) and (max-height: 650px) {
+  #rotQuestion .afig svg { height: clamp(36px, 10dvh, 62px); }
+  #rotQuestion .choice svg { height: clamp(40px, 12dvh, 78px); }
+  #rotQuestion:has(#rotBarXYZ:not([hidden])) .afig svg { height: clamp(32px, 6dvh, 45px); }
+  #rotQuestion .rcell { height: clamp(78px, 15dvh, 98px); }
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 10; transform: translateY(-160%); }
+.skip-link:focus { transform: none; padding: 8px 12px; color: var(--accent-ink); background: var(--accent); }
+.face-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.face-actions .btn { padding-inline: 8px; }
+.face-actions .btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.rotation-path button:enabled:hover, .seg button:hover, .picker button:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+button, summary { touch-action: manipulation; }
+h2, h3 { text-wrap: balance; }
+body[data-tab="rot"] .top .tabs { box-sizing: border-box; }
+body main { scrollbar-width: none; }
+body main::-webkit-scrollbar { display: none; }
+@media (min-width: 821px) and (max-height: 610px) {
+  #rotQuestion .choice svg { height: clamp(42px, 10dvh, 64px); }
+  #rotQuestion .rcell { height: clamp(70px, 13dvh, 88px); }
+  #rotQuestion .fb { padding-block: 4px; }
+}
+
+/* Expand the rotation workspace when the browser has room. */
+@media (min-width: 1050px) and (min-height: 740px) {
+  body[data-tab="rot"] { padding-inline: clamp(18px, 2.25vw, 44px); }
+  body[data-tab="rot"] .wrap { max-width: 1840px; }
+  body[data-tab="rot"] .top { justify-content: stretch; }
+  body[data-tab="rot"] .tabs button { font-size: 17px; }
+  #tab-rot .rotation-header .section-title { font-size: clamp(26px, 2vw, 36px); }
+  #tab-rot .rotation-header p { font-size: 16px; }
+  #tab-rot .rotation-path button { font-size: 17px; }
+  #rotQuestion { padding: clamp(14px, 1.4vw, 24px); gap: 10px clamp(16px, 2vw, 32px); }
+  #rotQuestion .qtext { font-size: clamp(17px, 1.1vw, 21px); }
+  #rotQuestion .score, #rotQuestion .seg button, #rotQuestion .fb { font-size: 16px; }
+  #rotQuestion .analogy, #rotQuestion .choices { gap: 10px; }
+  #rotQuestion .afig svg { height: clamp(140px, calc((100dvh - 450px) / 2), 330px); }
+  #rotQuestion .choice svg { height: clamp(132px, calc((100dvh - 475px) / 2), 320px); }
+  #rotQuestion .choice .ltr { font-size: 20px; }
+  #rotQuestion .rcell { height: clamp(165px, calc(100dvh - 505px), 400px); }
+  #rotQuestion:has(#rotBarXYZ:not([hidden])) .afig svg { height: clamp(48px, calc((100dvh - 650px) / 3), 108px); }
+  #rotQuestion:has(#rotBarXYZ:not([hidden])) .rcell { height: clamp(128px, 22dvh, 240px); }
+}
+html, body { overflow-x: clip; }
+body[data-tab="rot"] { overflow-x: clip; }
+@media (min-width: 1050px) and (min-height: 740px) {
+  body { padding-inline: clamp(20px, 2.25vw, 44px); }
+  .wrap { max-width: 1840px; }
+  .top { justify-content: stretch; margin-bottom: 16px; }
+  .top .tabs { width: 100%; box-sizing: border-box; }
+  .tabs button { font-size: 17px; }
+  .section-title { font-size: clamp(26px, 2vw, 36px); }
+  .lab-grid { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); }
+  #stage { height: clamp(340px, calc(100dvh - 300px), 780px); }
+  #tab-lab .side { display: grid; gap: 8px; }
+  #tab-lab .labnet svg { max-height: clamp(125px, 22dvh, 230px); }
+  #tab-lab .tip p { font-size: 16px; }
+  #tab-fold .qtext, #tab-odd .qtext { font-size: clamp(17px, 1.15vw, 22px); }
+  #tab-fold .choice svg { height: clamp(152px, calc((100dvh - 280px) / 2), 380px); }
+  #tab-fold .qnet svg { height: clamp(220px, calc(100dvh - 360px), 580px); }
+  #tab-odd .vpair svg { height: clamp(140px, 28dvh, 290px); }
+  #tab-fold .choice .ltr, #tab-odd .choice .ltr { font-size: 20px; }
+}
+
+.rotation-control-label { margin-bottom: 4px; color: var(--muted); font-weight: 600; }
+#rotQuestion .rotation-step { font-size: 1.05rem; line-height: 1.3; color: var(--ink); }
+#rotObserve { flex-basis: 100%; }
+#rotAnswerFooter .rotation-step { grid-column: 1 / -1; }
+#rotQuestion .qrow { justify-content: flex-start; }
+#rotQuestion .choice:hover:not(:disabled):not(:focus-visible) {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+@media (min-width: 1050px) and (min-height: 740px) {
+  #rotQuestion .afig svg { height: clamp(126px, calc((100dvh - 505px) / 2), 310px); }
+  #rotQuestion .choice svg { height: clamp(112px, calc((100dvh - 600px) / 2), 288px); }
+}
+
+.rotation-toolbar { display: grid; gap: 8px 24px; margin-bottom: 8px; }
+#tab-rot .rotation-toolbar .rotation-header, #tab-rot .rotation-toolbar .rotation-path { margin-bottom: 0; }
+.rotation-toolbar > * { min-width: 0; }
+@media (min-width: 900px) {
+  .rotation-toolbar { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
+}
+/* Rotation workspace: compare the two pairs above a single answer strip. */
+#rotQuestion {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#rotQuestion .qleft { display: grid; gap: 10px; min-width: 0; }
+#rotQuestion .qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
+#rotObserve, #rotText { grid-column: 1; }
+#rotMode { grid-column: 2; grid-row: 1 / 3; }
+#rotQuestion .analogy {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 0;
+  gap: 12px;
+  background: transparent;
+}
+.rotation-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px 10px;
+  padding: 8px 12px 12px;
+  min-width: 0;
+  align-items: center;
+  border-top: 3px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+.rotation-pair:last-child { border-top-color: var(--accent); }
+.rotation-pair-label { grid-column: 1 / -1; font-size: .95rem; font-weight: 600; }
+#rotQuestion .afig { background: transparent; border-color: transparent; }
+#rotQuestion .afig.unk { border-color: var(--accent); background: var(--surface); }
+#rotQuestion .afig.shown { border-color: var(--good); background: var(--good-soft); }
+#rotQuestion .afig svg { height: clamp(84px, 22dvh, 240px); }
+#rotQuestion .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+#rotQuestion .choice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; text-align: left; }
+#rotQuestion .choice .ltr { position: static; }
+#rotQuestion .choice svg { margin: 0; height: clamp(76px, 18dvh, 190px); }
+#rotQuestion .choice .why { grid-column: 1 / -1; }
+#rotQuestion .rcell { height: clamp(100px, 20dvh, 220px); }
+#rotQuestion:has(#rotBarXYZ:not([hidden])) .afig svg { height: clamp(46px, 8dvh, 90px); }
+@media (max-width: 650px) {
+  #rotQuestion .qrow { grid-template-columns: minmax(0, 1fr); }
+  #rotQuestion #rotMode { grid-column: 1; grid-row: auto; justify-self: start; }
+  #rotQuestion .analogy, #rotQuestion .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #rotQuestion .analogy { grid-template-columns: minmax(0, 1fr); }
+  #rotQuestion .afig svg, #rotQuestion .choice svg { height: clamp(62px, 10dvh, 90px); }
+}
+
+#rotQuestion .rcell { height: clamp(132px, 27dvh, 292px); }
+#rotQuestion .rlab { font-size: clamp(13px, 1.05vw, 17px); font-weight: 600; color: var(--ink); }
+#rotQuestion .rnote { font-size: clamp(14px, 1.05vw, 17px); }
+#rotQuestion .rbar .btn { min-height: 44px; font-size: 16px; }
+#rotQuestion:has(#rotBarXYZ:not([hidden])) .rcell { height: clamp(120px, 20dvh, 215px); }
+@media (max-width: 650px) {
+  #rotQuestion .rcell { height: clamp(110px, 19dvh, 155px); }
+}
+#rotQuestion .rotation-view { display: grid; gap: 8px; min-width: 0; align-items: start; }
+#rotQuestion .rotation-view > * { min-width: 0; }
+#rotAnswerFooter { border-top: 1px solid var(--line); padding-top: 8px; }
+#rotAnswerFooter .fb { min-height: 3.5em; }
+#rotQuestion .choice .why {
+  display: block;
+  min-height: 1.4em;
+}
+#rotQuestion .rnote { min-height: 2.7em; }
+@media (min-width: 1050px) {
+  #rotQuestion .rotation-view { min-height: clamp(220px, calc(100dvh - 470px), 365px); }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) #rotAnalogy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #rotQuestion .rotation-view .rcell { height: clamp(112px, calc(100dvh - 595px), 245px); }
+  #rotQuestion .rotation-view .afig svg { max-height: clamp(105px, calc(100dvh - 535px), 265px); }
+  #rotQuestion .choice svg { height: clamp(68px, 14dvh, 150px); }
+}
+
+#rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .afig svg {
+  height: clamp(82px, 12dvh, 144px);
+  max-height: none;
+}
+#rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .rcell {
+  height: clamp(158px, 28dvh, 315px);
+}
+@media (min-width: 1050px) {
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+#rotQuestion #rotBarXYZ {
+  position: relative;
+  justify-content: center;
+  gap: 8px 16px;
+}
+#rotQuestion #rotBarXYZ .xg { display: inline-flex; align-items: center; gap: 8px; }
+#rotQuestion #rotBarXYZ .xg .btn {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  min-height: 52px;
+  font-size: 24px;
+}
+@media (min-width: 1050px) {
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) #rotR3d {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: start;
+  }
+  #rotQuestion #rotBarXYZ:has(.xg[hidden]) { padding-inline: 76px; }
+  #rotQuestion #rotBarXYZ:has(.xg[hidden]) #rotU0 {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+@media (min-width: 1050px) {
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) {
+    --manual-view-height: clamp(332px, 39dvh, 422px);
+    min-height: 0;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) #rotAnalogy {
+    box-sizing: border-box;
+    height: var(--manual-view-height);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) #rotR3d {
+    box-sizing: border-box;
+    height: var(--manual-view-height);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .r3dstages {
+    align-items: stretch;
+    min-height: 0;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .rcell { height: auto; }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .rotation-pair {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .afig {
+    align-self: stretch;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) .afig svg {
+    height: 100%;
+    max-height: none;
+  }
+}
+#rotQuestion #rotBarXYZ:has(.xg[hidden]) .xg { position: relative; }
+#rotQuestion #rotBarXYZ:has(.xg[hidden]) .xg > b {
+  position: absolute;
+  inset-inline-end: calc(100% + 10px);
+}
+#rotQuestion #rotBarXYZ .xg .btn svg { display: block; }
+body[data-tab="rot"] #mainContent { overflow-anchor: none; }
+@media (min-width: 1050px) {
+  #rotQuestion .rotation-view {
+    --manual-view-height: clamp(332px, 39dvh, 422px);
+    min-height: var(--manual-view-height);
+  }
+  #rotQuestion .rotation-view:has(#rotBarXYZ:not([hidden])) {
+    min-height: var(--manual-view-height);
+  }
+  #rotQuestion .rotation-view:has(#rotBarPlay:not([hidden])) .rcell {
+    height: calc(var(--manual-view-height) - 116px);
+  }
+}
+#tab-rot .rotation-toolbar {
+  opacity: 1;
+  transition: opacity 160ms ease-out;
+}
+#tab-rot .rotation-toolbar.is-clipped:not(:focus-within) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 100ms ease-in, visibility 0s linear 100ms;
+}
+@media (min-width: 1050px) {
+  #rotQuestion .rotation-view:has(#rotR3d[hidden]) #rotAnalogy {
+    align-self: stretch;
+    margin-block-end: 12px;
+  }
+  #rotQuestion .rotation-view:has(#rotR3d[hidden]) .rotation-pair {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #rotQuestion .rotation-view:has(#rotR3d[hidden]) .afig svg {
+    height: calc(var(--manual-view-height) - 82px);
+    max-height: none;
+  }
+}
+#rotQuestion #rotFb {
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 10px 14px;
+  font-size: clamp(18px, 1.35vw, 24px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+#rotQuestion #rotFb p + p {
+  font-size: clamp(15px, 1.05vw, 19px);
+  font-weight: 400;
+}
+#rotQuestion #rotFb {
+  min-block-size: calc(20px + 1.35em + 1.35 * clamp(15px, 1.05vw, 19px));
+}
+#rotQuestion #rotChoices .why {
+  display: block;
+  min-block-size: 2.8em;
+}
+@media (min-width: 651px) {
+  #rotAnswerFooter .qactions { min-inline-size: 10rem; }
+}
+@media (max-width: 650px) {
+  #rotQuestion #rotFb {
+    min-block-size: calc(20px + 2.7em + 2.7 * clamp(15px, 1.05vw, 19px));
+  }
+}
+#rotQuestion .rotation-view-controls {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  min-width: 0;
+}
+#rotQuestion #rotScore { white-space: nowrap; }
+#rotQuestion #rotTimeBar { grid-column: 1 / -1; }
+@media (max-width: 1050px) {
+  #rotQuestion .qrow { grid-template-columns: minmax(0, 1fr); }
+  #rotQuestion .rotation-view-controls { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+}
+.lab-toolbar, .practice-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.lab-toolbar { margin-bottom: 12px; }
+.lab-toolbar .section-title { margin: 0; }
+.lab-toolbar .foldbar { flex: 0 1 420px; min-width: 0; }
+.practice-card { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.practice-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.practice-controls .score { font-variant-numeric: tabular-nums; }
+.practice-material:empty { display: none; }
+.practice-card h3 { font-size: 1.05rem; line-height: 1.3; }
+.practice-prompt h3 { margin-bottom: 4px; }
+.practice-answers { display: grid; gap: 8px; min-width: 0; }
+.practice-card .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.practice-card .choice svg { height: clamp(76px, 17dvh, 180px); }
+.practice-card .choice .why { display: block; min-height: 2.8em; }
+.practice-card .qnet svg { height: clamp(96px, 23dvh, 240px); }
+.practice-card .qfoot { margin: 0; align-items: center; }
+.practice-card .fb { min-height: 4em; font-size: clamp(17px, 1.25vw, 22px); }
+.practice-card .qactions { flex-direction: row; flex-wrap: wrap; }
+.practice-card .viewer { margin: 0; }
+@media (max-width: 650px) {
+  .practice-card .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .practice-card .choice .ltr { position: static; align-self: start; }
+}
+
+body .top { margin-bottom: 8px; }
+body .top .tabs { width: 100%; box-sizing: border-box; padding: 4px; }
+@media (min-width: 1050px) and (min-height: 740px) {
+  body { padding-inline: clamp(20px, 2.25vw, 44px); }
+}
+#tab-lab .lab-grid {
+  grid-template-areas: "workspace picker" "workspace inspector";
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 29%);
+  gap: 12px 16px;
+  overflow-anchor: none;
+}
+.lab-picker { grid-area: picker; }
+.lab-inspector { grid-area: inspector; }
+.lab-workspace { grid-area: workspace; display: grid; align-content: start; gap: 8px; min-width: 0; }
+#tab-lab .side { display: grid; gap: 8px; }
+#tab-lab .lab-pattern-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+#tab-lab .foldbar { gap: 8px; }
+#tab-lab .fold-meter { display: grid; grid-template-columns: auto minmax(72px, 1fr) 4ch; align-items: center; gap: 8px; flex: 1 1 210px; }
+#tab-lab .fold-meter input { width: 100%; margin: 0; min-height: 44px; }
+#foldValue { text-align: end; font-variant-numeric: tabular-nums; }
+#tab-lab .picker {
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 8px;
+}
+#tab-lab .picker button { position: relative; min-width: 44px; min-height: 44px; }
+#tab-lab .picker button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  inset: 0 3px auto auto;
+  line-height: 1;
+  color: var(--accent);
+  pointer-events: none;
+}
+#tab-lab .labnet { height: clamp(145px, 21dvh, 230px); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+#tab-lab .labnet svg { max-height: 100%; }
+#tab-lab .face-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#tab-lab .face-actions .btn { min-width: 0; overflow-wrap: anywhere; }
+#tab-lab .info { min-height: 4.8em; overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+  #tab-lab .lab-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "picker" "workspace" "inspector";
+    grid-template-rows: auto;
+  }
+}
+
+@media (max-width: 380px) { #tab-lab .picker { grid-template-columns: repeat(4, minmax(44px, 1fr)); } }
+#tab-lab .tips { align-items: stretch; grid-auto-rows: 1fr; }
+@media (min-width: 821px) {
+  #tab-lab .lab-workspace {
+    align-self: stretch;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  #tab-lab .lab-workspace #stage {
+    box-sizing: border-box;
+    height: auto;
+    min-height: clamp(250px, 47dvh, 450px);
+  }
+}
+@media (min-width: 1050px) and (min-height: 740px) {
+  #tab-lab .lab-workspace #stage {
+    min-height: clamp(340px, calc(100dvh - 300px), 780px);
+  }
+}
+body[data-tab="lab"] #mainContent {
+  overflow-anchor: none;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 10px;
+}
+@media (min-width: 1050px) {
+  #tab-lab .lab-workspace #stage {
+    min-height: clamp(235px, calc(100dvh - 380px), 660px);
+  }
+  #tab-lab .lab-picker, #tab-lab .lab-inspector { padding: 12px 16px; }
+  #tab-lab .picker button { aspect-ratio: auto; height: clamp(44px, 7dvh, 66px); }
+  #tab-lab .labnet { height: clamp(112px, 16dvh, 195px); }
+  #tab-lab .tips .tip { padding: 12px 16px; }
+}
+#tab-lab .lab-workspace {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 12px 16px;
+}
+#tab-lab .lab-picker, #tab-lab .lab-inspector { min-width: 0; }
+#tab-lab .lab-picker .picker { grid-auto-rows: 1fr; }
+#tab-lab .lab-picker .picker button { box-sizing: border-box; min-width: 0; }
+#tab-lab .face-actions { grid-auto-rows: 1fr; }
+@media (min-width: 821px) {
+  #tab-lab .lab-grid { grid-template-rows: auto minmax(0, 1fr); }
+  #tab-lab .lab-inspector { align-self: stretch; align-content: start; }
+  #tab-lab .lab-workspace #stage {
+    min-height: clamp(235px, calc(100dvh - 406px), 634px);
+  }
+}
+@media (min-width: 821px) and (max-width: 1049px) {
+  #tab-lab .lab-picker .picker { grid-template-columns: repeat(5, minmax(44px, 1fr)); }
+}
+@media (min-width: 821px) {
+  #tab-lab { --lab-sidebar-width: max(310px, 29%); --lab-column-gap: 16px; }
+  #tab-lab .lab-grid {
+    grid-template-columns: minmax(0, 1fr) var(--lab-sidebar-width);
+    column-gap: var(--lab-column-gap);
+  }
+  #tab-lab .tips {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) var(--lab-sidebar-width);
+    column-gap: var(--lab-column-gap);
+  }
+}
+#tab-lab .lab-tip-example { display: flex; align-items: center; margin-block: 8px; }
+#tab-lab .example-face {
+  display: grid; place-items: center;
+  inline-size: 36px; block-size: 36px;
+  border: 1px solid var(--muted); box-sizing: border-box;
+  background: var(--surface-2); color: var(--ink); font-size: 18px;
+}
+#tab-lab .example-face + .example-face { border-inline-start: 0; }
+#tab-lab .example-face.first { background: var(--accent-soft); }
+#tab-lab .example-face.second { background: var(--good-soft); }
+#tab-lab .tips .tip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 4px 12px;
+}
+#tab-lab .tips .tip h3 { grid-column: 1; margin: 0; }
+#tab-lab .tips .tip p { grid-column: 1; grid-row: 2; }
+#tab-lab .tips .lab-tip-example {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  margin: 0;
+}
+@media (max-width: 480px) {
+  #tab-lab .tips .example-face { inline-size: 28px; block-size: 28px; font-size: 16px; }
+}
+body[data-tab="fold"] #mainContent { overflow-anchor: none; }
+#tab-fold .fold-exercise { display: grid; gap: 12px; align-items: stretch; }
+#tab-fold .practice-material { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-width: 0; }
+#tab-fold .fold-feedback { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+#tab-fold .fold-feedback .fb {
+  box-sizing: border-box;
+  min-height: calc(20px + 1.45em + 1.45 * clamp(14px, 1.1vw, 18px));
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+#tab-fold .fold-feedback .fb p + p {
+  font-size: clamp(14px, 1.1vw, 18px);
+  line-height: 1.45;
+}
+@media (max-width: 650px) {
+  #tab-fold .fold-feedback .fb { min-height: calc(20px + 2.9em + 42px); }
+}
+#tab-fold .fold-feedback .qactions { min-width: 0; }
+#tab-fold .choices .why { overflow-wrap: anywhere; }
+@media (min-width: 1050px) {
+  #tab-fold .fold-exercise { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  #tab-fold .practice-answers { grid-template-rows: auto 1fr; }
+  #tab-fold .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tab-fold .choice svg { height: clamp(92px, 15dvh, 158px); }
+  #tab-fold .qnet svg { height: clamp(150px, 30dvh, 330px); }
+}
+.fold-preview-shell { position: relative; display: grid; min-width: 0; }
+#foldNet.is-previewing { visibility: hidden; }
+#foldPreview { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
+#foldPreviewStage { height: 100%; box-sizing: border-box; cursor: grab; }
+.fold-preview-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) 4ch; align-items: center; gap: 8px; padding-inline: 8px; }
+.fold-preview-controls input { min-width: 0; width: 100%; margin: 0; min-height: 44px; accent-color: var(--accent); }
+#foldPreviewValue { text-align: end; font-variant-numeric: tabular-nums; }
+#foldPreview .orbit { transform: rotateX(-25deg) rotateY(-32deg); }
+body[data-tab="odd"] #mainContent { overflow-anchor: none; }
+#tab-odd .odd-comparison { position: relative; min-width: 0; }
+#tab-odd #oddChoices.is-comparing { visibility: hidden; }
+#tab-odd #oddViewer { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; box-sizing: border-box; }
+#tab-odd #vpair { min-height: 0; }
+#tab-odd #vpair figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+#tab-odd #vpair svg { height: 100%; min-height: 0; }
+#tab-odd .choice .why { min-height: 3em; }
+#tab-odd #oddFb {
+  box-sizing: border-box;
+  min-height: calc(20px + 1.45em + 1.45 * clamp(14px, 1.1vw, 18px));
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+#tab-odd #oddFb p + p { font-size: clamp(14px, 1.1vw, 18px); line-height: 1.45; }
+@media (max-width: 820px) {
+  #tab-odd #oddFb { min-height: calc(20px + 2.9em + 58px); }
+}
+#tab-odd .practice-material { display: grid; gap: 8px; }
+#tab-odd .odd-reference { margin: 0; padding: 8px; text-align: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+#tab-odd { --odd-image-size: clamp(92px, 22dvh, 205px); }
+#tab-odd #oddReference, #tab-odd #oddChoices .choice svg {
+  display: block;
+  width: min(100%, var(--odd-image-size));
+  height: auto;
+  aspect-ratio: 1;
+}
+#tab-odd #oddReference { margin-inline: auto; }
+@media (max-width: 650px) {
+  #tab-odd { --odd-image-size: clamp(75px, 32vw, 128px); }
+}
+#tab-odd .odd-reference figcaption { font-weight: 600; }
+#tab-odd .odd-exercise, #tab-odd .odd-options { display: grid; gap: 8px; min-width: 0; }
+#tab-odd .odd-reference { display: grid; align-content: center; }
+@media (min-width: 980px) {
+  #tab-odd .odd-exercise { grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); gap: 12px; align-items: end; }
+  #tab-odd .practice-material { align-self: stretch; padding-top: calc(1.365rem + 8px); }
+}
+body .top .tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 560px) { body .top .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body[data-tab="piece"] #mainContent { overflow-anchor: none; }
+:root { --piece-band-dark: #17191e; --piece-band-light: #999fa9; --piece-paper: #f5f6f8; --piece-side: #dbe0e7; --piece-edge: #b7c0cb; }
+.piece-diagram { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.piece-diagram figure { margin: 0; padding: 8px; text-align: center; background: var(--surface-2); border-radius: 10px; align-self: stretch; }
+.piece-diagram svg { display: block; width: 100%; height: clamp(104px, 24dvh, 230px); }
+#tab-piece #pieceChoices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#pieceChoices .choice svg { height: clamp(68px, 15dvh, 145px); }
+#pieceFeedback { box-sizing: border-box; min-height: 3.25em; }
+@media (max-width: 650px) { #tab-piece #pieceChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+</style>
+</head><body>
+
+<div class="wrap">
+  <h1 class="visually-hidden">ห้องฝึกมิติสัมพันธ์</h1>
+  <a class="skip-link" href="#mainContent">ข้ามไปที่แบบฝึก</a>
+  <div class="top">
+
+  <nav class="tabs" role="tablist" aria-label="ห้องฝึกมิติสัมพันธ์">
+    <button role="tab" id="t-lab" data-tab="lab" aria-selected="true" aria-controls="tab-lab">ห้องทดลองพับกล่อง</button>
+    <button role="tab" id="t-fold" data-tab="fold" aria-selected="false" aria-controls="tab-fold">ฝึกพับกล่อง</button>
+    <button role="tab" id="t-odd" data-tab="odd" aria-selected="false" aria-controls="tab-odd">ฝึกหาภาพต่าง</button>
+    <button role="tab" id="t-rot" data-tab="rot" aria-selected="false" aria-controls="tab-rot">เทียบการหมุน</button>
+    <button type="button" role="tab" id="t-piece" data-tab="piece" aria-selected="false" aria-controls="tab-piece">ชิ้นส่วนประกอบ</button>
+  </nav>
+  </div>
+
+  <main id="mainContent" tabindex="-1">
+    <section id="tab-lab" role="tabpanel" aria-labelledby="t-lab">
+      <h2 class="section-title">ห้องทดลองพับกล่อง</h2>
+      <div class="lab-grid">
+        <section class="panel side lab-picker" aria-labelledby="labPickerTitle">
+          <h3 id="labPickerTitle">1. เลือกแผ่นคลี่ (11 แบบ)</h3>
+          <div class="picker" id="netPicker"></div>
+        </section>
+        <section class="lab-workspace" aria-labelledby="labWorkspaceTitle">
+          <h3 id="labWorkspaceTitle">2. ทดลองพับและคลี่</h3>
+          <div class="foldbar">
+            <button class="btn primary" id="btnFold" type="button">พับเป็นกล่อง</button>
+            <button class="btn" id="btnUnfold" type="button">คลี่ออก</button>
+            <div class="fold-meter">
+              <label for="foldRange">ระดับการพับ</label>
+              <input type="range" id="foldRange" min="0" max="100" value="0">
+              <span id="foldValue" aria-hidden="true">0%</span>
+            </div>
+          </div>
+          <div class="stage" id="stage" tabindex="0" role="img" aria-label="กล่องลูกบาศก์ 3 มิติ ลากเพื่อหมุน ใช้ปุ่มลูกศรเพื่อหมุนได้">
+            <div class="orbit" id="orbit"><div class="netroot" id="netroot"></div></div>
+            <span class="hint">ลากเพื่อหมุน · แตะหน้าเพื่อดูหน้าตรงข้าม</span>
+          </div>
+        </section>
+        <section class="panel side lab-inspector" aria-labelledby="labPatternTitle">
+          <div class="lab-pattern-head">
+            <h3 id="labPatternTitle">ลายบนแผ่นคลี่</h3>
+            <button class="btn" id="btnShuffle" type="button">สุ่มลายใหม่</button>
+          </div>
+          <div class="labnet" id="labNet"></div>
+          <h3 id="labFacesTitle">3. เลือกหน้าเพื่อดูหน้าตรงข้าม</h3>
+          <div class="face-actions" id="labFaceActions" role="group" aria-labelledby="labFacesTitle"></div>
+          <p class="info" id="labInfo" aria-live="polite"></p>
+        </section>
+      </div>
+      <div class="tips">
+        <div class="panel tip"><h3>ตรงข้ามกัน</h3><div class="lab-tip-example" role="img" aria-label="ช่อง ก และ ข อยู่แนวเดียวกันโดยมีหนึ่งช่องคั่น"><span class="example-face first">ก</span><span class="example-face"></span><span class="example-face second">ข</span></div><p>ในแผ่นคลี่ หน้าที่อยู่แนวเดียวกันและเว้นหนึ่งช่อง เป็นตรงข้ามกันเสมอ จึงไม่มีทางเห็นพร้อมกันในกล่องเดียว</p></div>
+        <div class="panel tip"><h3>ติดกัน</h3><div class="lab-tip-example" role="img" aria-label="ช่อง ก และ ข มีขอบร่วมกัน"><span class="example-face first">ก</span><span class="example-face second">ข</span></div><p>หน้าที่ชนกันตรงขอบในแผ่นคลี่ จะเป็นหน้าติดกันบนกล่อง ใช้ยืนยันตัวเลือกที่เหลือได้</p></div>
+        <div class="panel tip"><h3>ทิศของลาย</h3><div class="lab-tip-example" role="img" aria-label="ลูกศรในช่อง ก ชี้ไปที่ขอบร่วมกับช่อง ข"><span class="example-face first">→</span><span class="example-face second">ข</span></div><p>ดูว่าลูกศรหรือมุมแหลมชี้ไปทางขอบไหน แล้วตามไปว่าพับแล้วขอบนั้นไปติดกับหน้าใด</p></div>
+      </div>
+    </section>
+
+    <section id="tab-fold" role="tabpanel" aria-labelledby="t-fold" hidden>
+      <h2 class="section-title">ฝึกพับกล่อง</h2>
+      <div class="panel qcard practice-card">
+        <div class="practice-prompt">
+          <div><h3>1. ดูโจทย์</h3><p class="qtext">พับแผ่นคลี่เป็นลูกบาศก์ โดยให้ด้านที่มีลายอยู่ด้านนอก จะได้กล่องในภาพใด</p></div>
+          <div class="practice-controls">
+          <div class="score" id="foldScore"></div>
+          <div class="timebox"><span class="timer" id="foldTime" role="timer" aria-label="เวลา">0:00</span><select id="foldLimit" aria-label="เวลาต่อข้อ"><option value="0">ไม่จำกัดเวลา</option><option value="30">30 วินาที/ข้อ</option><option value="60" selected>60 วินาที/ข้อ</option><option value="90">90 วินาที/ข้อ</option></select></div>
+          <div class="seg" id="foldLevel"><button type="button" data-lv="easy" aria-pressed="true">ง่าย</button><button type="button" data-lv="hard" aria-pressed="false">ยาก</button></div>
+        </div>
+        </div>
+        <div class="tbar"><i id="foldBar"></i></div>
+        <div class="fold-exercise">
+        <div class="practice-material">
+          <h3>แผ่นคลี่ของโจทย์</h3>
+          <div class="fold-preview-shell"><div class="qnet" id="foldNet"></div><div id="foldPreview" hidden><div class="stage" id="foldPreviewStage" tabindex="0" role="img" aria-label="เฉลยสามมิติ ลากหรือใช้ปุ่มลูกศรเพื่อหมุนมุมมอง"><span class="hint" aria-hidden="true">ลากเพื่อหมุน</span><div class="orbit" id="foldPreviewOrbit"><div class="netroot" id="foldPreviewNet"></div></div></div><div class="fold-preview-controls"><label for="foldPreviewRange">ระดับการพับ</label><input type="range" id="foldPreviewRange" min="0" max="100" value="0"><span id="foldPreviewValue" aria-hidden="true">0%</span></div></div></div>
+        </div>
+        <section class="practice-answers" aria-labelledby="foldChoose">
+          <h3 id="foldChoose">2. เลือกคำตอบ</h3>
+          <div class="choices" id="foldChoices"></div>
+          </section>
+        </div>
+        <section class="fold-feedback" aria-labelledby="foldExplain">
+          <h3 id="foldExplain">3. ดูเฉลยแล้วไปต่อ</h3>
+          <div class="qfoot">
+            <div class="fb" id="foldFb" aria-live="polite"></div>
+            <div class="qactions">
+              <button class="btn primary" id="foldNext" type="button" disabled>ข้อต่อไป</button>
+              <button class="btn" id="foldSee" type="button" disabled>ดูเฉลย 3 มิติ</button>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </section>
+
+    <section id="tab-odd" role="tabpanel" aria-labelledby="t-odd" hidden>
+      <h2 class="section-title">ฝึกหาภาพต่าง</h2>
+      <div class="panel qcard practice-card">
+        <div class="practice-prompt">
+          <div><h3>1. ดูโจทย์</h3><p class="qtext" id="oddText">ตัวเลือกใดมีรูปทรงต่างจากรูปโจทย์ แม้จะหมุนดูจากมุมอื่น</p></div>
+          <div class="practice-controls">
+          <div class="score" id="oddScore"></div>
+          <div class="timebox"><span class="timer" id="oddTime" role="timer" aria-label="เวลา">0:00</span><select id="oddLimit" aria-label="เวลาต่อข้อ"><option value="0">ไม่จำกัดเวลา</option><option value="30">30 วินาที/ข้อ</option><option value="60" selected>60 วินาที/ข้อ</option><option value="90">90 วินาที/ข้อ</option></select></div>
+          <div class="seg" id="oddLevel"><button type="button" data-lv="easy" aria-pressed="true">ง่าย</button><button type="button" data-lv="hard" aria-pressed="false">ยาก</button></div>
+        </div>
+        </div>
+        <div class="tbar"><i id="oddBar"></i></div>
+        <section class="practice-answers" aria-label="ตัวเลือกและเฉลย">
+            <div class="odd-exercise">
+        <div class="practice-material">
+          <figure class="odd-reference"><svg id="oddReference" viewBox="0 0 140 140" role="img" aria-label="รูปทรงตั้งต้นสำหรับเทียบกับตัวเลือก"></svg><figcaption>รูปโจทย์</figcaption></figure>
+        </div>
+            <div class="odd-options">
+              <h3>2. เลือกคำตอบ</h3>
+          <div class="odd-comparison"><div class="choices" id="oddChoices"></div><div class="viewer" id="oddViewer" hidden>
+            <div class="vpair" id="vpair" tabindex="0" role="group" aria-label="ภาพเปรียบเทียบ ใช้ปุ่มลูกศรเพื่อหมุนมุมมอง">
+              <figure><svg id="vOrig" viewBox="0 0 200 200" role="img" aria-label="วัตถุเดิม"></svg><figcaption>วัตถุเดิม</figcaption></figure>
+              <figure><svg id="vOdd" viewBox="0 0 200 200" role="img" aria-label="วัตถุของภาพที่ต่าง"></svg><figcaption>วัตถุของภาพที่ต่าง</figcaption></figure>
+            </div>
+            <p>ลากหรือใช้ปุ่มลูกศรเพื่อหมุนมุมมองทั้งสองภาพ</p>
+          </div></div>
+            </div>
+          </div>
+          <h3>3. ดูเฉลยแล้วไปต่อ</h3>
+          <div class="qfoot">
+            <div class="fb" id="oddFb" aria-live="polite"></div>
+            <div class="qactions"><button class="btn" id="oddCompare" type="button" aria-controls="oddViewer" aria-expanded="false" disabled>เทียบภาพแบบหมุนได้</button><button class="btn primary" id="oddNext" type="button" disabled>ข้อต่อไป</button></div>
+          </div>
+
+        </section>
+      </div>
+    </section>
+    <section id="tab-rot" role="tabpanel" aria-labelledby="t-rot" hidden>
+      <div class="rotation-toolbar">
+      <div class="rotation-header">
+        <h2 class="section-title" id="rotTitle" tabindex="-1">ฝึกหมุนรอบแกน X</h2>
+        <p id="rotGuide"></p>
+      </div>
+        <div class="rotation-toolbar-controls">
+      <p class="rotation-control-label" id="rotPracticeLabel">เลือกชุดฝึก</p>
+      <nav class="rotation-path" id="rotPath" aria-labelledby="rotPracticeLabel">
+        <button type="button" data-stage="0" aria-pressed="true"><span class="axis-mark axis-x">X</span> ฝึกแกน X</button>
+        <button type="button" data-stage="1" aria-pressed="false"><span class="axis-mark axis-y">Y</span> ฝึกแกน Y</button>
+        <button type="button" data-stage="2" aria-pressed="false"><span class="axis-mark axis-z">Z</span> ฝึกแกน Z</button>
+        <button type="button" data-stage="3" aria-pressed="false">ข้อสอบจำลอง</button>
+      </nav>
+        </div>
+      </div>
+      <section class="panel exam-results" id="rotResults" aria-label="ผลข้อสอบจำลอง" hidden>
+        <h3 id="rotResultScore" tabindex="-1"></h3>
+        <div id="rotReview"></div>
+        <button class="btn primary" id="rotRetry" type="button">เริ่มข้อสอบชุดใหม่</button>
+      </section>
+
+      <div class="panel qcard" id="rotQuestion">
+        <div class="qleft">
+          <div class="qrow">
+            <h3 class="rotation-step" id="rotObserve">1. ดูการหมุน</h3>
+            <p class="qtext" id="rotText" tabindex="-1">วัตถุแถวบนหมุนไปเป็นภาพทางขวา หมุนวัตถุแถวล่างแบบเดียวกัน จะได้ภาพใด</p>
+            <div class="rotation-view-controls">
+              <div class="score" id="rotScore"></div>
+              <div class="timebox" id="rotClock" hidden><span class="timer" id="rotTime" role="timer" aria-label="เวลา">0:00</span><select id="rotLimit" aria-label="เวลาต่อข้อ"><option value="0">ไม่จำกัดเวลา</option><option value="30">30 วินาที/ข้อ</option><option value="60" selected>60 วินาที/ข้อ</option><option value="90">90 วินาที/ข้อ</option></select></div>
+              <div class="seg sm" id="rotMode" role="group" aria-label="มุมมอง"><button type="button" data-m="flat" aria-pressed="true">ภาพนิ่ง</button><button type="button" data-m="3d" aria-pressed="false">3 มิติ</button><button type="button" data-m="free" aria-pressed="false">ลองหมุนเอง</button></div>
+            </div>
+            <div class="tbar" id="rotTimeBar" hidden><i id="rotBar"></i></div>
+          </div>
+          <div class="rotation-view">
+          <div class="analogy" id="rotAnalogy"></div>
+          <div class="r3d" id="rotR3d" hidden>
+            <div class="r3dstages" id="rotDrag" tabindex="0" role="group" aria-label="ภาพสามมิติ ใช้ปุ่มลูกศรเพื่อหมุนมุมมอง">
+              <div class="rcell"><div class="rorbit" id="rorbA"></div><span class="rlab">ตัวอย่าง</span></div>
+              <div class="rcell"><div class="rorbit" id="rorbB"></div><span class="rlab" id="rlabB">วัตถุที่ต้องหมุน</span></div>
+            </div>
+            <div class="rbar xyz" id="rotBarXYZ" hidden>
+              <span class="xg"><b class="axis-x">X</b><button class="btn" type="button" data-ax="0" data-s="1" aria-label="หมุนรอบแกน X ด้านหน้าขึ้นบน"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn" type="button" data-ax="0" data-s="-1" aria-label="หมุนรอบแกน X ด้านหน้าลงล่าง"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+              <span class="xg"><b class="axis-y">Y</b><button class="btn" type="button" data-ax="1" data-s="-1" aria-label="หมุนรอบแกน Y ด้านหน้าไปทางซ้าย">←</button><button class="btn" type="button" data-ax="1" data-s="1" aria-label="หมุนรอบแกน Y ด้านหน้าไปทางขวา"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></span>
+              <span class="xg"><b class="axis-z">Z</b><button class="btn" type="button" data-ax="2" data-s="-1" aria-label="หมุนรอบแกน Z ทวนเข็มนาฬิกา">↺</button><button class="btn" type="button" data-ax="2" data-s="1" aria-label="หมุนรอบแกน Z ตามเข็มนาฬิกา">↻</button></span>
+              <button class="btn" id="rotU0" type="button">รีเซ็ต</button>
+            </div>
+            <div class="rbar" id="rotBarPlay">
+              <button class="btn primary" id="rotPlay" type="button">เล่น</button>
+              <button class="btn" id="rotReset" type="button">รีเซ็ต</button>
+              <input type="range" id="rotT" min="0" max="100" value="0" aria-label="ความคืบหน้าการหมุน">
+            </div>
+            <p class="rnote" id="rotNote"></p>
+          </div>
+          </div>
+        </div>
+        <section class="rotation-answers" aria-labelledby="rotChoose">
+          <h3 class="rotation-step" id="rotChoose">2. เลือกคำตอบ</h3>
+          <div class="choices" id="rotChoices"></div>
+        <div class="qfoot" id="rotAnswerFooter">
+          <h3 class="rotation-step">3. ดูเฉลยแล้วไปต่อ</h3>
+          <div class="fb" id="rotFb" aria-live="polite"></div>
+          <div class="qactions"><button class="btn primary" id="rotNext" type="button" disabled>ข้อต่อไป</button></div>
+        </div>
+        </section>
+      </div>
+    </section>
+    <section id="tab-piece" role="tabpanel" aria-labelledby="t-piece" hidden>
+      <h2 class="section-title">ชิ้นส่วนประกอบ</h2>
+      <div class="panel qcard practice-card">
+        <div class="practice-prompt">
+          <div><h3>1. ดูรูปก่อนและหลังถอดชิ้นส่วน</h3><p class="qtext" id="piecePrompt">ชิ้นส่วนใดหายไปจากรูปเต็ม ลองเทียบตำแหน่งแถบดำและเทากับรอยต่อ</p></div>
+          <div class="practice-controls"><div class="score" id="pieceScore"></div>
+            <div class="timebox"><span class="timer" id="pieceTime" role="timer" aria-label="เวลา">0:00</span><select id="pieceLimit" aria-label="เวลาต่อข้อ"><option value="0">ไม่จำกัดเวลา</option><option value="30">30 วินาที/ข้อ</option><option value="60" selected>60 วินาที/ข้อ</option><option value="90">90 วินาที/ข้อ</option></select></div>
+            <div class="seg" id="pieceLevel" role="group" aria-label="ระดับความยาก"><button type="button" data-level="easy" aria-pressed="true">ง่าย</button><button type="button" data-level="hard" aria-pressed="false">ยาก</button></div>
+          </div>
+        </div>
+        <div class="tbar" aria-hidden="true"><i id="pieceBar"></i></div>
+        <div class="piece-diagram">
+          <figure><svg id="pieceFull" viewBox="0 0 160 160" role="img" aria-label="รูปทรงเต็มก่อนถอดชิ้นส่วน"></svg><figcaption>รูปเต็ม</figcaption></figure>
+          <span aria-hidden="true">→</span>
+          <figure><svg id="pieceRest" viewBox="0 0 160 160" role="img" aria-label="รูปทรงหลังถอดชิ้นส่วน ลายบนผิวแสดงรอยต่อที่เปิดออก"></svg><figcaption>หลังถอดชิ้นส่วน · เทียบลายที่รอยต่อ</figcaption></figure>
+        </div>
+        <section class="practice-answers" aria-labelledby="pieceChoose">
+          <h3 id="pieceChoose">2. เลือกชิ้นที่หายไป</h3>
+          <div class="choices" id="pieceChoices"></div>
+          <div class="qfoot">
+            <div class="fb" id="pieceFeedback" aria-live="polite"></div>
+            <div class="qactions"><button type="button" class="btn primary" id="pieceNext" disabled>ข้อต่อไป</button></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+const TGAT = (function () {
+'use strict';
+
+/* ---------- vectors (CSS coordinates: x right, y down, z toward viewer) ---------- */
+const Z = v => v.map(x => x | 0);
+const neg = a => [0 - a[0], 0 - a[1], 0 - a[2]];
+const cross = (a, b) => Z([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const key = a => a.join(',');
+const AX = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const AXI = {}; AX.forEach((a, i) => { AXI[key(a)] = i; });
+const rndInt = n => Math.floor(Math.random() * n);
+function shuffle(a, rng) { rng = rng || rndInt; a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rng(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+/* ---------- 24 rotations of the cube ---------- */
+function det(M) { return M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1]) - M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0]) + M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]); }
+function genRotations() {
+  const perms = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  const out = [];
+  for (const p of perms) for (let s = 0; s < 8; s++) {
+    const sg = [(s & 1) ? -1 : 1, (s & 2) ? -1 : 1, (s & 4) ? -1 : 1];
+    const M = [[0,0,0],[0,0,0],[0,0,0]];
+    for (let i = 0; i < 3; i++) M[i][p[i]] = sg[i];
+    if (det(M) === 1) out.push(M);
+  }
+  return out;
+}
+const ROTS = genRotations();
+const apply = (M, v) => Z([dot(M[0], v), dot(M[1], v), dot(M[2], v)]);
+
+/* ---------- patterns printed on the faces (no rotational symmetry) ---------- */
+const PATS = [
+  { name: 'สามเหลี่ยม', bg: '#ffe0b8', svg: '<polygon points="16,84 16,16 84,84" fill="#d9480f"/>' },
+  { name: 'ลูกศร', bg: '#d2e4ff', svg: '<polygon points="50,12 82,48 62,48 62,88 38,88 38,48 18,48" fill="#1c4fd7"/>' },
+  { name: 'ครึ่งวงกลม', bg: '#d5f2df', svg: '<path d="M50 14A36 36 0 0 0 50 86Z" fill="#1f8a4c"/><circle cx="50" cy="50" r="36" fill="none" stroke="#1f8a4c" stroke-width="3"/>' },
+  { name: 'ตัว L', bg: '#f8d9e8', svg: '<polygon points="24,12 48,12 48,56 80,56 80,84 24,84" fill="#b5256b"/>' },
+  { name: 'สี่เหลี่ยมกับจุด', bg: '#fff0a6', svg: '<rect x="14" y="14" width="44" height="44" fill="#8a6a00"/><circle cx="74" cy="74" r="12" fill="#8a6a00"/>' },
+  { name: 'จุดสามจุด', bg: '#ddd7f8', svg: '<circle cx="28" cy="26" r="14" fill="#5b3fc4"/><circle cx="28" cy="74" r="14" fill="#5b3fc4"/><circle cx="72" cy="74" r="14" fill="#5b3fc4"/>' }
+];
+function patMarkup(p) {
+  const P = PATS[p];
+  return '<rect x="1.5" y="1.5" width="97" height="97" fill="' + P.bg + '" stroke="#1a2340" stroke-opacity=".55" stroke-width="3"/>' + P.svg;
+}
+
+/* ---------- folding a net by rolling a frame over it ---------- */
+const DIRS = { R: [1,0], L: [-1,0], D: [0,1], U: [0,-1] };
+function rollStep(s, dir) {
+  const n = s.n, r = s.r, d = s.d;
+  switch (dir) {
+    case 'R': return { n: r, r: neg(n), d: d };
+    case 'L': return { n: neg(r), r: n, d: d };
+    case 'D': return { n: d, r: r, d: neg(n) };
+    default:  return { n: neg(d), r: r, d: n };
+  }
+}
+/* cells: [{c,r,...}] ; faces[i] = {n,r,d,parent,dir}; page right = r, page down = d, outward normal = n */
+function foldNet(cells, base) {
+  const idx = new Map(cells.map((c, i) => [c.c + ',' + c.r, i]));
+  const faces = new Array(cells.length).fill(null);
+  faces[base] = { n: [0,0,1], r: [1,0,0], d: [0,1,0], parent: -1, dir: null };
+  const q = [base];
+  while (q.length) {
+    const i = q.shift(), ci = cells[i];
+    for (const dir of ['R','L','D','U']) {
+      const j = idx.get((ci.c + DIRS[dir][0]) + ',' + (ci.r + DIRS[dir][1]));
+      if (j === undefined || faces[j]) continue;
+      const s = rollStep(faces[i], dir);
+      faces[j] = { n: s.n, r: s.r, d: s.d, parent: i, dir: dir };
+      q.push(j);
+    }
+  }
+  const ok = faces.every(Boolean) && new Set(faces.map(f => key(f.n))).size === 6;
+  return { faces: faces, valid: ok };
+}
+
+/* ---------- the 11 nets, generated and checked by folding ---------- */
+const SYMS = [(c,r)=>[c,r],(c,r)=>[-r,c],(c,r)=>[-c,-r],(c,r)=>[r,-c],(c,r)=>[-c,r],(c,r)=>[r,c],(c,r)=>[c,-r],(c,r)=>[-r,-c]];
+function normCells(cells) {
+  const mc = Math.min.apply(null, cells.map(x => x[0])), mr = Math.min.apply(null, cells.map(x => x[1]));
+  const out = cells.map(x => [x[0] - mc, x[1] - mr]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  return { cells: out, k: out.map(x => x.join(',')).join(';') };
+}
+function canonFree(cells) { return SYMS.map(f => normCells(cells.map(x => f(x[0], x[1]))).k).sort()[0]; }
+function genNets() {
+  let level = new Map(); const first = normCells([[0,0]]); level.set(first.k, first.cells);
+  for (let n = 1; n < 6; n++) {
+    const next = new Map();
+    for (const cells of level.values()) {
+      const set = new Set(cells.map(c => c.join(',')));
+      for (const c of cells) for (const dd of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nc = [c[0] + dd[0], c[1] + dd[1]];
+        if (set.has(nc.join(','))) continue;
+        const nn = normCells(cells.concat([nc])); next.set(nn.k, nn.cells);
+      }
+    }
+    level = next;
+  }
+  const free = new Map();
+  for (const cells of level.values()) { const k = canonFree(cells); if (!free.has(k)) free.set(k, cells); }
+  return Array.from(free.values()).filter(cells => foldNet(cells.map(x => ({ c: x[0], r: x[1] })), 0).valid);
+}
+const NETS = genNets();
+
+/* ---------- cube state: normal -> {p, d} (pattern id, pattern's "down" direction) ---------- */
+function cubeState(cells, base) {
+  const f = foldNet(cells, base);
+  const st = new Map();
+  cells.forEach((cell, i) => {
+    const F = f.faces[i]; let dp;
+    switch ((cell.k || 0) & 3) { case 0: dp = F.d; break; case 1: dp = neg(F.r); break; case 2: dp = neg(F.d); break; default: dp = F.r; }
+    st.set(key(F.n), { p: cell.p, d: dp });
+  });
+  return st;
+}
+function rotState(st, M) {
+  const out = new Map();
+  st.forEach((v, k) => { const n = apply(M, k.split(',').map(Number)); out.set(key(n), { p: v.p, d: apply(M, v.d) }); });
+  return out;
+}
+const VIEW_N = [[0,-1,0],[0,0,1],[1,0,0]]; /* top, front, right */
+const triple = st => VIEW_N.map(n => st.get(key(n)));
+const tripleKey = t => t.map(f => f.p + ':' + key(f.d)).join('|');
+const triFaces = t => VIEW_N.map((n, i) => ({ n: n, p: t[i].p, d: t[i].d }));
+
+/* ---------- projection ---------- */
+function makeProj(phiDeg, thetaDeg) {
+  const ph = phiDeg * Math.PI / 180, th = thetaDeg * Math.PI / 180;
+  const cp = Math.cos(ph), sp = Math.sin(ph), ct = Math.cos(th), st = Math.sin(th);
+  return v => { const x1 = v[0]*cp + v[2]*sp, z1 = -v[0]*sp + v[2]*cp; return [x1, v[1]*ct - z1*st, v[1]*st + z1*ct]; };
+}
+const ISO = makeProj(-45, -35.26438968);
+const LT = (() => { const l = [-0.35, -0.75, 0.56], m = Math.hypot(l[0], l[1], l[2]); return l.map(x => x / m); })();
+
+/* a cube seen from outside, faces carry patterns */
+function isoCubeMarkup(faces, S, cx, cy, P) {
+  P = P || ISO; let out = '';
+  for (const f of faces) {
+    const pn = P(f.n); if (pn[2] <= 1e-6) continue;
+    const r = cross(f.d, f.n);
+    const o3 = [f.n[0]*.5 - .5*r[0] - .5*f.d[0], f.n[1]*.5 - .5*r[1] - .5*f.d[1], f.n[2]*.5 - .5*r[2] - .5*f.d[2]];
+    const po = P(o3), pr = P(r), pd = P(f.d);
+    const m = [pr[0]*S/100, pr[1]*S/100, pd[0]*S/100, pd[1]*S/100, po[0]*S + cx, po[1]*S + cy].map(x => x.toFixed(4)).join(' ');
+    const sh = 0.30 * (1 - Math.max(0, dot(pn, LT)));
+    out += '<g transform="matrix(' + m + ')">' + patMarkup(f.p) + '<rect width="100" height="100" fill="#0b1430" opacity="' + sh.toFixed(3) + '"/></g>';
+  }
+  return out;
+}
+
+/* ---------- fold question ---------- */
+function makeFoldQuestion(level, rng) {
+  rng = rng || rndInt;
+  const net = NETS[rng(NETS.length)];
+  const sym = SYMS[rng(8)];
+  const pos = normCells(net.map(x => sym(x[0], x[1]))).cells;
+  const perm = shuffle([0,1,2,3,4,5], rng);
+  const cells = pos.map((x, i) => ({ c: x[0], r: x[1], p: perm[i], k: level === 'hard' ? rng(4) : 0 }));
+  const base = rng(6);
+  const st = cubeState(cells, base);
+  const valid = new Set(ROTS.map(M => tripleKey(triple(rotState(st, M)))));
+  const sR = rotState(st, ROTS[rng(24)]);
+  const T0 = triple(sR);
+  const hidden = VIEW_N.map(n => sR.get(key(neg(n))).p);
+  const seen = new Set([tripleKey(T0)]);
+  const choices = [{ tri: T0, info: { kind: 'ok' } }];
+  const kinds = level === 'hard' ? ['rot', 'rot', 'swap', 'rep'] : ['swap', 'rep'];
+  let guard = 0;
+  while (choices.length < 4 && guard++ < 2000) {
+    const tri = T0.map(f => ({ p: f.p, d: f.d.slice() }));
+    const kind = kinds[rng(kinds.length)]; const info = { kind: kind };
+    if (kind === 'rot') {
+      const i = rng(3), n = VIEW_N[i];
+      const opts = AX.filter(v => dot(v, n) === 0 && key(v) !== key(tri[i].d));
+      tri[i].d = opts[rng(opts.length)]; info.p = tri[i].p;
+    } else if (kind === 'swap') {
+      const i = rng(3); let j = rng(2); if (j >= i) j++;
+      info.p = tri[i].p; info.q = tri[j].p;
+      const t = tri[i].p; tri[i].p = tri[j].p; tri[j].p = t;
+    } else {
+      const i = rng(3), h = hidden[rng(3)];
+      info.p = h; info.old = tri[i].p; tri[i].p = h;
+      const opts = AX.filter(v => dot(v, VIEW_N[i]) === 0); tri[i].d = opts[rng(opts.length)];
+    }
+    const k = tripleKey(tri);
+    if (valid.has(k) || seen.has(k)) continue;
+    seen.add(k); choices.push({ tri: tri, info: info });
+  }
+  if (choices.length < 4) return makeFoldQuestion(level, rng);
+  const order = shuffle([0,1,2,3], rng);
+  const out = order.map(i => choices[i]);
+  const pairs = [[0,0,1],[1,0,0],[0,1,0]].map(n => [st.get(key(n)).p, st.get(key(neg(n))).p]);
+  return { level: level, cells: cells, base: base, choices: out, answer: order.indexOf(0), pairs: pairs };
+}
+
+/* ---------- voxel objects ---------- */
+function tangents(n) { if (n[0]) return [[0,1,0],[0,0,1]]; if (n[1]) return [[1,0,0],[0,0,1]]; return [[1,0,0],[0,1,0]]; }
+function voxelPolys(vox, P, ctr) {
+  ctr = ctr || [0,0,0];
+  const set = new Set(vox.map(key));
+  const vis = AX.filter(n => P(n)[2] > 1e-9);
+  const order = vox.map(v => [P(v)[2], v]).sort((a, b) => a[0] - b[0]);
+  const polys = [];
+  for (const o of order) {
+    const v = o[1];
+    for (const n of vis) {
+      if (set.has(key([v[0]+n[0], v[1]+n[1], v[2]+n[2]]))) continue;
+      const tg = tangents(n), a = tg[0], b = tg[1];
+      const pts = [[-1,-1],[1,-1],[1,1],[-1,1]].map(st => {
+        const q = [v[0]-ctr[0] + n[0]*.5 + .5*(st[0]*a[0] + st[1]*b[0]), v[1]-ctr[1] + n[1]*.5 + .5*(st[0]*a[1] + st[1]*b[1]), v[2]-ctr[2] + n[2]*.5 + .5*(st[0]*a[2] + st[1]*b[2])];
+        const p = P(q); return [p[0], p[1]];
+      });
+      polys.push({ pts: pts, cell: v, normal: n, t: AXI[key(n)], f: Math.max(0, dot(P(n), LT)) });
+    }
+  }
+  return polys;
+}
+function inQuad(q, x, y) {
+  let pos = 0, ng = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) & 3];
+    const c = (b[0]-a[0])*(y-a[1]) - (b[1]-a[1])*(x-a[0]);
+    if (c > 0) pos++; else if (c < 0) ng++;
+  }
+  return pos === 0 || ng === 0;
+}
+/* picture signature (translation-free) of a voxel set under the fixed isometric camera */
+function sig(vox) {
+  const polys = voxelPolys(vox, ISO);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  polys.forEach(p => p.pts.forEach(q => { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }));
+  const step = 0.13; let s = '';
+  for (let y = y0 + 0.0371; y < y1; y += step) {
+    for (let x = x0 + 0.0371; x < x1; x += step) {
+      let t = '.';
+      for (const p of polys) if (inQuad(p.pts, x, y)) t = p.t;
+      s += t;
+    }
+    s += '/';
+  }
+  return s;
+}
+const rotVox = (vox, M) => vox.map(v => apply(M, v));
+const mirrorVox = vox => vox.map(v => [0 - v[0], v[1], v[2]]);
+function canon(vox) {
+  let best = null;
+  for (const M of ROTS) {
+    const r = rotVox(vox, M);
+    const mn = [0,1,2].map(i => Math.min.apply(null, r.map(v => v[i])));
+    const s = r.map(v => [v[0]-mn[0], v[1]-mn[1], v[2]-mn[2]].join(',')).sort().join(';');
+    if (best === null || s < best) best = s;
+  }
+  return best;
+}
+function connected(vox) {
+  if (!vox.length) return true;
+  const set = new Set(vox.map(key)), seen = new Set([key(vox[0])]), q = [vox[0]];
+  while (q.length) { const v = q.pop(); for (const a of AX) { const k = key([v[0]+a[0], v[1]+a[1], v[2]+a[2]]); if (set.has(k) && !seen.has(k)) { seen.add(k); q.push([v[0]+a[0], v[1]+a[1], v[2]+a[2]]); } } }
+  return seen.size === vox.length;
+}
+function randomPolycube(n, rng) {
+  const cells = [[0,0,0]], set = new Set(['0,0,0']);
+  while (cells.length < n) {
+    const b = cells[rng(cells.length)], a = AX[rng(6)];
+    const c = [b[0]+a[0], b[1]+a[1], b[2]+a[2]], k = key(c);
+    if (!set.has(k)) { set.add(k); cells.push(c); }
+  }
+  return cells;
+}
+function spans3D(vox) { return [0,1,2].every(i => Math.max.apply(null, vox.map(v => v[i])) - Math.min.apply(null, vox.map(v => v[i])) >= 1); }
+function moveOne(vox, rng) {
+  for (const i of shuffle(vox.map((_, i) => i), rng)) {
+    const rest = vox.filter((_, j) => j !== i);
+    if (!connected(rest)) continue;
+    const set = new Set(rest.map(key)), orig = key(vox[i]), cand = [];
+    for (const v of rest) for (const a of AX) { const c = [v[0]+a[0], v[1]+a[1], v[2]+a[2]], k = key(c); if (!set.has(k) && k !== orig) cand.push(c); }
+    if (cand.length) return rest.concat([cand[rng(cand.length)]]);
+  }
+  return null;
+}
+function makeOddQuestion(level, rng) {
+  rng = rng || rndInt;
+  const hard = level === 'hard', n = hard ? 7 : 5;
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const orig = randomPolycube(n, rng);
+    if (!spans3D(orig)) continue;
+    const odd = hard ? mirrorVox(orig) : moveOne(orig, rng);
+    if (!odd || !spans3D(odd) || canon(odd) === canon(orig)) continue;
+    const sigs = ROTS.map(M => sig(rotVox(orig, M)));
+    const sigSet = new Set(sigs);
+    const oddOpts = ROTS.filter(M => !sigSet.has(sig(rotVox(odd, M))));
+    if (!oddOpts.length) continue;
+    const uniq = new Map(); ROTS.forEach((M, i) => { if (!uniq.has(sigs[i])) uniq.set(sigs[i], M); });
+    if (uniq.size < 3) continue;
+    const mats = shuffle(Array.from(uniq.values()), rng).slice(0, 3);
+    const images = mats.map(M => ({ vox: rotVox(orig, M), odd: false }));
+    images.push({ vox: rotVox(odd, oddOpts[rng(oddOpts.length)]), odd: true });
+    const order = shuffle([0,1,2,3], rng);
+    const imgs = order.map(i => images[i]);
+    return { type: hard ? 'mirror' : 'move', n: n, orig: orig, odd: odd, images: imgs, answer: imgs.findIndex(x => x.odd), attempts: attempt + 1 };
+  }
+  return makeOddQuestion(level, rng);
+}
+
+/* ---------- rotation analogy: A -> A' by rotation M, apply the same M to B ---------- */
+/* world-axis quarter turn: s=+1 -> X front goes up, Y front goes right, Z clockwise (as seen on screen) */
+function worldRot(ax, s) {
+  return ax === 0 ? [[1, 0, 0], [0, 0, -s], [0, s, 0]] : ax === 1 ? [[0, 0, s], [0, 1, 0], [-s, 0, 0]] : [[0, -s, 0], [s, 0, 0], [0, 0, 1]];
+}
+const WLABEL = [['X↓', 'X↑'], ['Y←', 'Y→'], ['Z↺', 'Z↻']];
+const mulM = (A, B) => A.map((_, i) => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j] + 0));
+const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function makeMultiQuestion(rng) {
+  for (let attempt = 0; attempt < 1500; attempt++) {
+    const A = randomPolycube(5, rng), B = randomPolycube(5, rng);
+    if (!spans3D(A) || !spans3D(B) || !asymmetric(A) || !asymmetric(B) || canon(A) === canon(B)) continue;
+    const k = 2 + rng(2), steps = [];
+    let bad = false;
+    for (let i = 0; i < k && !bad; i++) {
+      const ax = rng(3), s = rng(2) ? 1 : -1, prev = steps[i - 1], prev2 = steps[i - 2];
+      if (prev && prev.ax === ax && prev.s === -s) { bad = true; break; }
+      if (prev && prev2 && prev.ax === ax && prev.s === s && prev2.ax === ax && prev2.s === s) { bad = true; break; }
+      const M = worldRot(ax, s), aa = rotAxisAngle(M);
+      steps.push({ ax: ax, s: s, M: M, axis: aa.axis, deg: aa.deg, label: WLABEL[ax][s > 0 ? 1 : 0] });
+    }
+    if (bad) continue;
+    const frames = [A]; let cum = I3;
+    for (let i = 0; i < k && !bad; i++) { cum = mulM(steps[i].M, cum); const f = rotVox(A, cum); if (sig(f) === sig(frames[i])) bad = true; frames.push(f); }
+    if (bad || isId(cum)) continue;
+    const M = cum, good = rotVox(B, M), gs = sig(good), chiral = canon(mirrorVox(B)) !== canon(B);
+    if (gs === sig(B)) continue;
+    const seenK = new Set([normKey(good)]), seenS = new Set([gs]), choices = [{ vox: good, info: { kind: 'ok' } }];
+    let rev = I3; for (let i = k - 1; i >= 0; i--) rev = mulM(steps[i].M, rev);
+    for (let g = 0; g < 300 && choices.length < 4; g++) {
+      const kind = ['partial', 'partial', 'order', 'rot', 'same', 'mirror'][rng(6)]; let vox;
+      if (kind === 'partial') { const m = 1 + rng(k - 1); let c2 = I3; for (let i = 0; i < m; i++) c2 = mulM(steps[i].M, c2); vox = rotVox(B, c2); }
+      else if (kind === 'order') vox = rotVox(B, rev);
+      else if (kind === 'rot') { const Mp = NONID[rng(NONID.length)]; if (Mp === M) continue; vox = rotVox(B, Mp); }
+      else if (kind === 'mirror') { if (!chiral) continue; vox = rotVox(mirrorVox(B), M); }
+      else vox = B;
+      const kk = normKey(vox), s = sig(vox);
+      if (seenK.has(kk) || seenS.has(s)) continue;
+      seenK.add(kk); seenS.add(s); choices.push({ vox: vox, info: { kind: kind } });
+    }
+    if (choices.length < 4) continue;
+    const order = shuffle([0, 1, 2, 3], rng);
+    return { level: 'hard', A: A, A1: frames[k], B: B, M: M, desc: describeRot(M), steps: steps, frames: frames, choices: order.map(i => choices[i]), answer: order.indexOf(0) };
+  }
+  return makeMultiQuestion(rng);
+}
+function normKey(vox) {
+  const mn = [0,1,2].map(i => Math.min.apply(null, vox.map(v => v[i])));
+  return vox.map(v => [v[0]-mn[0], v[1]-mn[1], v[2]-mn[2]].join(',')).sort().join(';');
+}
+const isId = M => M[0][0] === 1 && M[1][1] === 1 && M[2][2] === 1;
+const NONID = ROTS.filter(M => !isId(M));
+function asymmetric(vox) { const k = normKey(vox); return ROTS.filter(R => normKey(rotVox(vox, R)) === k).length === 1; }
+function describeRot(M) {
+  const tr = M[0][0] + M[1][1] + M[2][2];
+  const cands = [[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,-1,0],[1,0,1],[1,0,-1],[0,1,1],[0,1,-1],[1,1,1],[1,1,-1],[1,-1,1],[-1,1,1]];
+  const ax = cands.find(c => key(apply(M, c)) === key(c));
+  const nz = ax.filter(Boolean).length;
+  const where = nz === 1 ? (ax[0] ? 'แกนซ้าย-ขวา' : ax[1] ? 'แกนแนวตั้ง' : 'แกนลึกเข้า-ออกจากจอ') : nz === 2 ? 'แกนทแยงตามขอบลูกบาศก์' : 'แกนทแยงมุมลูกบาศก์';
+  const aa = rotAxisAngle(M);
+  return { deg: aa.deg, where: where, axis: aa.axis, dir: dirText(aa.axis, aa.deg) };
+}
+/* M = Rodrigues(axis, deg), deg in (0,180]; positive turn looks clockwise from the axis tip (CSS axes: x right, y down, z toward viewer) */
+function rotAxisAngle(M) {
+  const tr = M[0][0] + M[1][1] + M[2][2];
+  const deg = Math.round(Math.acos(Math.max(-1, Math.min(1, (tr - 1) / 2))) * 180 / Math.PI);
+  let a;
+  if (deg === 180) {
+    let best = null, bn = -1;
+    for (let j = 0; j < 3; j++) { const col = [0,1,2].map(i => M[i][j] + (i === j ? 1 : 0)), nn = Math.hypot(col[0], col[1], col[2]); if (nn > bn + 1e-9) { bn = nn; best = col; } }
+    a = best;
+  } else a = [M[2][1] - M[1][2], M[0][2] - M[2][0], M[1][0] - M[0][1]];
+  const m = Math.hypot(a[0], a[1], a[2]);
+  return { axis: a.map(x => Math.round(x / m * 1e6) / 1e6 + 0), deg: deg };
+}
+function dirText(axis, deg) {
+  if (deg === 180) return 'หมุนครึ่งรอบ ทิศไหนก็ได้ผลเหมือนกัน';
+  const k = axis.findIndex(x => Math.abs(x) > 0.99), s = k >= 0 && axis[k] > 0;
+  if (k === 1) return s ? 'ด้านหน้าหมุนไปทางขวา' : 'ด้านหน้าหมุนไปทางซ้าย';
+  if (k === 0) return s ? 'ด้านหน้าหมุนขึ้นบน' : 'ด้านหน้าหมุนลงล่าง';
+  if (k === 2) return s ? 'หมุนตามเข็มนาฬิกา (มองจากหน้าจอ)' : 'หมุนทวนเข็มนาฬิกา (มองจากหน้าจอ)';
+  return 'มองจากปลายแกนเข้าไป หมุนตามเข็มนาฬิกา';
+}
+function makeRotQuestion(level, rng, axis) {
+  rng = rng || rndInt;
+  if (level === 'hard' || level === 'multi') return makeMultiQuestion(rng);
+  const n = 5;
+  const easyOK = M => (M[0][0] + M[1][1] + M[2][2]) === 1 || [0,1,2].every(i => M[i][i] !== 0);
+  const pool = axis == null ? NONID.filter(easyOK) : [-1, 1].map(s => worldRot(axis, s));
+  for (let attempt = 0; attempt < 800; attempt++) {
+    const A = randomPolycube(n, rng), B = randomPolycube(n, rng);
+    if (!spans3D(A) || !spans3D(B) || !asymmetric(A) || !asymmetric(B) || canon(A) === canon(B)) continue;
+    const M = pool[rng(pool.length)];
+    const A1 = rotVox(A, M);
+    if (sig(A1) === sig(A)) continue;
+    const good = rotVox(B, M), gs = sig(good);
+    if (gs === sig(B)) continue;
+    const seenK = new Set([normKey(good)]), seenS = new Set([gs]);
+    const choices = [{ vox: good, info: { kind: 'ok' } }];
+    const kinds = ['rot', 'rot', 'same'];
+    for (let g = 0; g < 300 && choices.length < 4; g++) {
+      const kind = kinds[rng(kinds.length)]; let vox;
+      if (kind === 'rot') { const Mp = NONID[rng(NONID.length)]; if (Mp === M) continue; vox = rotVox(B, Mp); }
+      else vox = B;
+      const k = normKey(vox), s = sig(vox);
+      if (seenK.has(k) || seenS.has(s)) continue;
+      seenK.add(k); seenS.add(s); choices.push({ vox: vox, info: { kind: kind } });
+    }
+    if (choices.length < 4) continue;
+    const order = shuffle([0,1,2,3], rng);
+    const desc = describeRot(M);
+    return { level: level, A: A, A1: A1, B: B, M: M, desc: desc, steps: [{ M: M, axis: desc.axis, deg: desc.deg, label: '' }], frames: [A, A1], choices: order.map(i => choices[i]), answer: order.indexOf(0) };
+  }
+  return makeRotQuestion(level, rng, axis);
+}
+
+return { worldRot, makeMultiQuestion, normKey, asymmetric, describeRot, rotAxisAngle, makeRotQuestion, PATS, patMarkup, AX, ROTS, NETS, SYMS, DIRS, foldNet, cubeState, rotState, triple, tripleKey, triFaces, VIEW_N,
+  makeProj, ISO, LT, isoCubeMarkup, makeFoldQuestion, makeOddQuestion, voxelPolys, sig, canon, rotVox, mirrorVox,
+  normCells, canonFree, key, neg, cross, dot, apply, shuffle, rndInt };
+})();
+
+(function () {
+'use strict';
+const T = TGAT;
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const LET = ['ก', 'ข', 'ค', 'ง'];
+const reduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const ORIG = { R: '0 50%', L: '100% 50%', D: '50% 0', U: '50% 100%' };
+const ROT = { R: a => 'rotateY(' + a + 'deg)', L: a => 'rotateY(' + (-a) + 'deg)', D: a => 'rotateX(' + (-a) + 'deg)', U: a => 'rotateX(' + a + 'deg)' };
+const chip = p => '<span class="chip" style="background:' + T.PATS[p].bg + '"></span>' + T.PATS[p].name;
+const scoreText = s => 'ถูก ' + s.right + '/' + s.total +
+  (s.times.length ? ' · เฉลี่ย ' + Math.round(s.times.reduce((a, b) => a + b, 0) / s.times.length) + ' วิ/ข้อ' : '') +
+  (s.streak > 1 ? ' · ติดต่อกัน ' + s.streak + ' ข้อ' : '');
+const fmt = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+
+/* per-question timer: counts down when a limit is chosen, counts up otherwise; pauses while its tab or the window is hidden */
+function QTimer(id, section, onTimeout, timed = () => true) {
+  const el = $('#' + id + 'Time'), bar = $('#' + id + 'Bar'), sel = $('#' + id + 'Limit');
+  const o = { elapsed: 0, last: performance.now(), on: false };
+  const limit = () => timed() ? +sel.value : 0;
+  o.render = () => {
+    const l = limit(), left = l - o.elapsed;
+    el.textContent = fmt(l ? Math.max(0, Math.ceil(left)) : o.elapsed);
+    const low = l > 0 && left <= 10;
+    el.classList.toggle('low', low); bar.parentNode.classList.toggle('low', low);
+    bar.style.transform = 'scaleX(' + (l ? Math.min(1, o.elapsed / l) : 0) + ')';
+  };
+  o.start = () => { o.elapsed = 0; o.last = performance.now(); o.on = true; o.render(); };
+  o.stop = () => { o.on = false; return limit() ? Math.min(o.elapsed, limit()) : o.elapsed; };
+  setInterval(() => {
+    const now = performance.now();
+    if (o.on && !section.hidden && !document.hidden) {
+      o.elapsed += (now - o.last) / 1000; o.render();
+      if (limit() && o.elapsed >= limit()) { o.on = false; onTimeout(); }
+    }
+    o.last = now;
+  }, 200);
+  sel.addEventListener('change', () => o.render());
+  return o;
+}
+
+/* ---------- 2D net drawing ---------- */
+function netSVG(cells, o) {
+  o = o || {};
+  const s = o.size || 40;
+  const w = Math.max.apply(null, cells.map(c => c.c)) + 1, h = Math.max.apply(null, cells.map(c => c.r)) + 1;
+  let g = '';
+  cells.forEach((c, i) => {
+    const x = c.c * s + 3, y = c.r * s + 3;
+    if (c.p == null) g += '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" fill="var(--accent)" fill-opacity=".28" stroke="var(--accent)" stroke-width="' + (o.stroke || 1.5) + '"/>';
+    else g += '<g class="nc" data-i="' + i + '" transform="translate(' + x + ' ' + y + ') scale(' + (s / 100) + ') rotate(' + ((c.k || 0) * 90) + ' 50 50)">' + T.patMarkup(c.p) + '</g>';
+  });
+  (o.marks || []).forEach(m => {
+    const c = cells[m.i];
+    g += '<rect x="' + (c.c * s + 3) + '" y="' + (c.r * s + 3) + '" width="' + s + '" height="' + s + '" fill="none" stroke="' + m.color + '" stroke-width="4" pointer-events="none"/>';
+  });
+  return '<svg viewBox="0 0 ' + (w * s + 6) + ' ' + (h * s + 6) + '" role="img" aria-label="แผ่นคลี่ลูกบาศก์">' + g + '</svg>';
+}
+function plainNet(cells) { return netSVG(cells.map(c => ({ c: c[0], r: c[1] })), { size: 10, stroke: 1 }); }
+
+/* ---------- tabs ---------- */
+const TABS = ['lab', 'fold', 'odd', 'rot', 'piece'];
+function showTab(id) {
+  if (TABS.indexOf(id) < 0) id = 'lab';
+  const changed = document.body.dataset.tab !== id;
+  document.body.dataset.tab = id;
+  if (changed) $("main").scrollTop = 0;
+  TABS.forEach(t => {
+    $('#tab-' + t).hidden = t !== id;
+    $('#t-' + t).setAttribute('aria-selected', t === id ? 'true' : 'false');
+    $('#t-' + t).tabIndex = t === id ? 0 : -1;
+  });
+  if (id === 'lab') labResize();
+  if (id === 'rot') r3Build();
+}
+$$('.tabs button').forEach(b => b.addEventListener('click', () => {
+  const id = b.dataset.tab; showTab(id);
+  try { history.replaceState(null, '', '#' + id); } catch (e) { location.hash = id; }
+}));
+$('.tabs').addEventListener('keydown', e => {
+  const button = e.target.closest('[role="tab"]');
+  if (!button) return;
+  const i = TABS.indexOf(button.dataset.tab);
+  const keys = { ArrowRight: (i + 1) % TABS.length, ArrowLeft: (i + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 };
+  if (!Object.hasOwn(keys, e.key)) return;
+  e.preventDefault();
+  const target = $('#t-' + TABS[keys[e.key]]);
+  target.click();
+  target.focus();
+});
+window.addEventListener('hashchange', () => {
+  if (location.hash !== '#mainContent') showTab(location.hash.slice(1));
+});
+$('.skip-link').addEventListener('click', e => {
+  e.preventDefault();
+  $('#mainContent').focus();
+});
+
+/* ================= LAB ================= */
+const lab = { cells: null, base: 0, fold: null, S: 90, t: 0, yaw: -38, pitch: -24, sel: null, parts: [], raf: 0, netIdx: -1 };
+
+function labSize() {
+  const stage = $('#stage');
+  const { clientWidth: width, clientHeight: height } = stage;
+  return width ? Math.max(40, Math.floor(Math.min(width / 4.8, height / 4, 180))) : lab.S;
+}
+function pickBase(cells) {
+  let best = 0, bn = -1;
+  cells.forEach((a, i) => {
+    const n = cells.filter(b => Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1).length;
+    if (n > bn) { bn = n; best = i; }
+  });
+  return best;
+}
+function faceHTML(c) {
+  return '<svg viewBox="0 0 100 100" style="transform:rotate(' + ((c.k || 0) * 90) + 'deg)" aria-hidden="true">' + T.patMarkup(c.p) + '</svg>';
+}
+function buildFoldModel(model, nr) {
+  const S = model.S;
+  nr.innerHTML = ''; model.parts = [];
+  function mk(i) {
+    const fd = model.fold.faces[i], el = document.createElement('div');
+    el.className = 'cell'; el.dataset.i = i;
+    el.style.width = el.style.height = S + 'px';
+    if (fd.parent < 0) { el.style.left = (-S / 2) + 'px'; el.style.top = (-S / 2) + 'px'; }
+    else {
+      const d = T.DIRS[fd.dir];
+      el.style.left = (d[0] * S) + 'px'; el.style.top = (d[1] * S) + 'px';
+      el.style.transformOrigin = ORIG[fd.dir];
+      model.parts.push({ el: el, dir: fd.dir });
+    }
+    el.innerHTML = '<div class="face front">' + faceHTML(model.cells[i]) + '</div><div class="face back"></div>';
+    model.fold.faces.forEach((f, j) => { if (f.parent === i) el.appendChild(mk(j)); });
+    return el;
+  }
+  nr.appendChild(mk(model.base));
+}
+function labBuild() { buildFoldModel(lab, $('#netroot')); }
+function applyFoldPose(model, root, t) {
+  model.t = t;
+  const a = 90 * t, S = model.S, b = model.cells[model.base];
+  model.parts.forEach(p => { p.el.style.transform = ROT[p.dir](a); });
+  const mx = model.cells.reduce((s, c) => s + c.c, 0) / 6 - b.c, my = model.cells.reduce((s, c) => s + c.r, 0) / 6 - b.r;
+  root.style.transform = 'translate3d(' + (-mx * S * (1 - t)) + 'px,' + (-my * S * (1 - t)) + 'px,' + (S / 2 * t) + 'px)';
+}
+function labApply(t) {
+  applyFoldPose(lab, $('#netroot'), t);
+  const percent = Math.round(t * 100);
+  $('#foldRange').value = percent;
+  $('#foldRange').setAttribute('aria-valuetext', percent + '%');
+  if ($('#foldValue').textContent !== percent + '%') $('#foldValue').textContent = percent + '%';
+}
+function orbitApply() { $('#orbit').style.transform = 'rotateX(' + lab.pitch + 'deg) rotateY(' + lab.yaw + 'deg)'; }
+function cancelAnim() { if (lab.raf) cancelAnimationFrame(lab.raf); lab.raf = 0; }
+function animateTo(target, ms) {
+  cancelAnim();
+  if (reduce.matches) { labApply(target); return; }
+  const from = lab.t, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    labApply(from + (target - from) * e);
+    lab.raf = k < 1 ? requestAnimationFrame(step) : 0;
+  };
+  lab.raf = requestAnimationFrame(step);
+}
+function oppOf(i) {
+  const n = T.neg(lab.fold.faces[i].n);
+  return lab.fold.faces.findIndex(f => T.key(f.n) === T.key(n));
+}
+function labMarks() {
+  if (lab.sel == null) return [];
+  return [{ i: lab.sel, color: 'var(--accent)' }, { i: oppOf(lab.sel), color: 'var(--warm)' }];
+}
+function renderLabNet() {
+  const actions = $('#labFaceActions');
+  lab.cells.forEach((cell, i) => {
+    let button = actions.children[i];
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn';
+      button.addEventListener('click', () => select(i));
+      actions.appendChild(button);
+    }
+    button.textContent = T.PATS[cell.p].name;
+    button.setAttribute('aria-pressed', String(lab.sel === i));
+  });
+  $('#labNet').innerHTML = netSVG(lab.cells, { size: 46, marks: labMarks() });
+  $$('.cell', $('#netroot')).forEach(el => {
+    const i = +el.dataset.i;
+    el.classList.toggle('hl', lab.sel === i);
+    el.classList.toggle('hl2', lab.sel != null && oppOf(lab.sel) === i);
+  });
+  const el = $('#labInfo');
+  if (lab.sel == null) { el.textContent = 'แตะที่หน้าใดก็ได้ ทั้งบนกล่องและบนแผ่นคลี่ เพื่อดูว่าหน้าตรงข้ามคือหน้าไหน'; return; }
+  const i = lab.sel, j = oppOf(i), a = lab.cells[i], b = lab.cells[j];
+  const inline = (a.r === b.r && Math.abs(a.c - b.c) === 2) || (a.c === b.c && Math.abs(a.r - b.r) === 2);
+  el.innerHTML = '<b>' + chip(a.p) + '</b> ตรงข้ามกับ <b>' + chip(b.p) + '</b><br>' +
+    (inline ? 'สองหน้านี้อยู่แนวเดียวกันและเว้นหนึ่งช่อง จึงเป็นตรงข้ามกัน' : 'สองหน้านี้ไม่ได้เว้นหนึ่งช่องตรง ๆ ต้องไล่พับถึงจะรู้ว่าตรงข้ามกัน');
+}
+function select(i) {
+  lab.sel = lab.sel === i ? null : i;
+  renderLabNet();
+}
+function labLoad(cells, opts) {
+  opts = opts || {};
+  cancelAnim();
+  lab.cells = cells; lab.base = pickBase(cells); lab.fold = T.foldNet(cells, lab.base);
+  lab.sel = null; lab.S = labSize();
+  labBuild();
+  labApply(opts.t != null ? opts.t : lab.t);
+  renderLabNet();
+  $$('#netPicker button').forEach((b, k) => b.setAttribute('aria-pressed', k === opts.netIdx ? 'true' : 'false'));
+  if (opts.play) setTimeout(() => animateTo(1, 1800), 350);
+}
+function labNetCells(idx) {
+  const perm = lab.perm || [0, 1, 2, 3, 4, 5];
+  return T.NETS[idx].map((x, i) => ({ c: x[0], r: x[1], p: perm[i], k: 0 }));
+}
+function labResize() {
+  if (!lab.cells) return;
+  const S = labSize();
+  if (Math.abs(S - lab.S) > 1) { lab.S = S; labBuild(); labApply(lab.t); renderLabNet(); }
+}
+
+/* net picker */
+const crossKey = T.canonFree([[1,0],[0,1],[1,1],[2,1],[3,1],[1,2]]);
+let startIdx = T.NETS.findIndex(n => T.canonFree(n) === crossKey);
+if (startIdx < 0) startIdx = 0;
+lab.perm = [0, 1, 2, 3, 4, 5];
+$('#netPicker').innerHTML = T.NETS.map((n, i) => '<button type="button" data-i="' + i + '" aria-pressed="false" aria-label="แผ่นคลี่แบบที่ ' + (i + 1) + '">' + plainNet(n) + '</button>').join('');
+$('#netPicker').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const idx = +b.dataset.i; lab.netIdx = idx;
+  labLoad(labNetCells(idx), { t: 0, play: true, netIdx: idx });
+});
+$('#btnShuffle').addEventListener('click', () => {
+  lab.perm = T.shuffle([0, 1, 2, 3, 4, 5]);
+  if (lab.netIdx >= 0) labLoad(labNetCells(lab.netIdx), { t: lab.t, netIdx: lab.netIdx });
+  else { const c = lab.cells.map((x, i) => ({ c: x.c, r: x.r, p: lab.perm[i], k: 0 })); labLoad(c, { t: lab.t, netIdx: -1 }); }
+});
+$('#btnFold').addEventListener('click', () => animateTo(1, 1600));
+$('#btnUnfold').addEventListener('click', () => animateTo(0, 1200));
+$('#foldRange').addEventListener('input', e => { cancelAnim(); labApply(+e.target.value / 100); });
+$('#labNet').addEventListener('click', e => { const g = e.target.closest('.nc'); if (g) select(+g.dataset.i); });
+
+/* orbit controls */
+(function () {
+  const stage = $('#stage'); let drag = null;
+  stage.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, yaw: lab.yaw, pitch: lab.pitch, moved: false, target: e.target };
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    lab.yaw = drag.yaw + dx * 0.55;
+    lab.pitch = Math.max(-90, Math.min(90, drag.pitch - dy * 0.55));
+    orbitApply();
+  });
+  const end = () => {
+    if (drag && !drag.moved && drag.target.closest) { const c = drag.target.closest('.cell'); if (c) select(+c.dataset.i); }
+    drag = null;
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', () => { drag = null; });
+  stage.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowLeft') lab.yaw -= 12; else if (k === 'ArrowRight') lab.yaw += 12;
+    else if (k === 'ArrowUp') lab.pitch = Math.min(90, lab.pitch + 12); else if (k === 'ArrowDown') lab.pitch = Math.max(-90, lab.pitch - 12);
+    else return;
+    e.preventDefault(); orbitApply();
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => labResize()).observe(stage);
+})();
+
+function bindViewArrows(box, turn) {
+  box.addEventListener('keydown', e => {
+    const offsets = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] };
+    if (!Object.hasOwn(offsets, e.key)) return;
+    e.preventDefault();
+    turn(...offsets[e.key]);
+  });
+}
+
+/* ================= FOLD QUIZ ================= */
+const fq = { level: 'easy', q: null, done: false, right: 0, total: 0, streak: 0, times: [] };
+const ftimer = QTimer('fold', $('#tab-fold'), () => foldFinish(-1));
+let foldPreviewFrame = 0;
+let foldPreviewModel = null;
+let foldPreviewYaw = -32, foldPreviewPitch = -25;
+const foldPreviewStage = $('#foldPreviewStage');
+function applyFoldPreviewView() {
+  $('#foldPreviewOrbit').style.transform = 'rotateX(' + foldPreviewPitch + 'deg) rotateY(' + foldPreviewYaw + 'deg)';
+}
+function setFoldPreviewView(yaw, pitch) {
+  foldPreviewYaw = yaw;
+  foldPreviewPitch = Math.max(-90, Math.min(90, pitch));
+  applyFoldPreviewView();
+}
+bindViewArrows(foldPreviewStage, (x, y) => setFoldPreviewView(foldPreviewYaw + x, foldPreviewPitch + y));
+let foldPreviewDrag = null;
+foldPreviewStage.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  foldPreviewDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: foldPreviewYaw, pitch: foldPreviewPitch };
+  foldPreviewStage.setPointerCapture(e.pointerId);
+});
+foldPreviewStage.addEventListener('pointermove', e => {
+  const drag = foldPreviewDrag;
+  if (drag?.id !== e.pointerId) return;
+  setFoldPreviewView(drag.yaw + (e.clientX - drag.x) * 0.55, drag.pitch - (e.clientY - drag.y) * 0.55);
+});
+foldPreviewStage.addEventListener('lostpointercapture', () => { foldPreviewDrag = null; });
+function setFoldPreviewProgress(progress) {
+  const percent = Math.round(progress * 100), range = $('#foldPreviewRange');
+  applyFoldPose(foldPreviewModel, $('#foldPreviewNet'), progress);
+  range.value = percent;
+  range.setAttribute('aria-valuetext', percent + '%');
+  $('#foldPreviewValue').textContent = percent + '%';
+}
+$('#foldPreviewRange').addEventListener('input', e => {
+  cancelAnimationFrame(foldPreviewFrame);
+  if (foldPreviewModel) setFoldPreviewProgress(Number(e.target.value) / 100);
+});
+function newFold() {
+  cancelAnimationFrame(foldPreviewFrame);
+  foldPreviewModel = null;
+  setFoldPreviewView(-32, -25);
+  $('#foldPreview').hidden = true;
+  $('#foldNet').classList.remove('is-previewing');
+  fq.q = T.makeFoldQuestion(fq.level); fq.done = false; ftimer.start();
+  const q = fq.q;
+  $('#foldNet').innerHTML = netSVG(q.cells, { size: 46 });
+  $('#foldChoices').innerHTML = q.choices.map((c, i) =>
+    '<button class="choice" type="button" data-i="' + i + '" aria-label="ตัวเลือก ' + LET[i] + '"><span class="ltr">' + LET[i] + '</span>' +
+    '<svg viewBox="0 0 140 140" aria-hidden="true">' + T.isoCubeMarkup(T.triFaces(c.tri), 80, 70, 70) + '</svg><span class="why"></span></button>').join('');
+  $('#foldFb').innerHTML = '<p>เฉลยจะแสดงหลังเลือกคำตอบ</p>'; $('#foldNext').disabled = true; $('#foldSee').disabled = true;
+  $('#foldScore').textContent = scoreText(fq);
+}
+function foldReason(info, q) {
+  if (info.kind === 'rot') return 'ลาย' + T.PATS[info.p].name + ' หมุนผิดทิศ';
+  if (info.kind === 'swap') return 'ลาย' + T.PATS[info.p].name + ' กับ ' + T.PATS[info.q].name + ' สลับตำแหน่งกัน';
+  const pair = q.pairs.find(pr => pr[0] === info.p || pr[1] === info.p);
+  const opp = pair ? (pair[0] === info.p ? pair[1] : pair[0]) : null;
+  return 'ลาย' + T.PATS[info.p].name + (opp != null ? ' เป็นตรงข้ามกับ ' + T.PATS[opp].name + ' จึงอยู่ในภาพเดียวกันไม่ได้' : ' ไม่ได้อยู่ในตำแหน่งนี้');
+}
+$('#foldChoices').addEventListener('click', e => {
+  const b = e.target.closest('.choice'); if (!b || fq.done) return;
+  foldFinish(+b.dataset.i);
+});
+function foldFinish(i) {
+  fq.done = true;
+  const sec = ftimer.stop(), q = fq.q, ok = i === q.answer;
+  fq.times.push(sec);
+  fq.total++; if (ok) { fq.right++; fq.streak++; } else fq.streak = 0;
+  $$('#foldChoices .choice').forEach((el, k) => {
+    el.disabled = true;
+    if (k === q.answer) el.classList.add('ok');
+    else if (k === i) el.classList.add('bad');
+    if (k === q.answer) $('.why', el).textContent = 'คำตอบที่ถูก';
+    else $('.why', el).textContent = foldReason(q.choices[k].info, q);
+  });
+  const pairs = q.pairs.map(pr => chip(pr[0]) + ' – ' + chip(pr[1])).join(' · ');
+  $('#foldFb').innerHTML = '<p><strong class="' + (ok ? 'good' : 'bad') + '">' + (ok ? 'ถูกต้อง' : i < 0 ? 'หมดเวลา' : 'ยังไม่ใช่') + '</strong> คำตอบคือข้อ ' + LET[q.answer] + ' · ใช้เวลา ' + Math.round(sec) + ' วินาที</p>' +
+    '<p>คู่ตรงข้ามของกล่องนี้: ' + pairs + '</p>';
+  $('#foldNext').disabled = false; $('#foldSee').disabled = false;
+  $('#foldScore').textContent = scoreText(fq);
+}
+$('#foldNext').addEventListener('click', newFold);
+$('#foldSee').addEventListener('click', () => {
+  cancelAnimationFrame(foldPreviewFrame);
+  const preview = $('#foldPreview'), stage = $('#foldPreviewStage'), cells = fq.q.cells;
+  const base = pickBase(cells);
+  preview.hidden = false;
+  $('#foldNet').classList.add('is-previewing');
+  foldPreviewModel = { cells, base, fold: T.foldNet(cells, base), S: Math.max(1, Math.min(stage.clientWidth, stage.clientHeight) / 5.5) };
+  buildFoldModel(foldPreviewModel, $('#foldPreviewNet'));
+  setFoldPreviewProgress(reduce.matches ? 1 : 0);
+  if (reduce.matches) return;
+  const start = performance.now();
+  function frame(now) {
+    const progress = Math.min(1, (now - start) / 1250);
+    setFoldPreviewProgress(progress * progress * (3 - 2 * progress));
+    if (progress < 1) foldPreviewFrame = requestAnimationFrame(frame);
+  }
+  foldPreviewFrame = requestAnimationFrame(frame);
+});
+$('#foldLevel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  fq.level = b.dataset.lv;
+  $$('#foldLevel button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  newFold();
+});
+
+/* ================= ODD QUIZ ================= */
+function centroid(v) { return [0, 1, 2].map(i => v.reduce((s, x) => s + x[i], 0) / v.length); }
+function polysBox(polys) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  polys.forEach(p => p.pts.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }));
+  return { x0: x0, y0: y0, x1: x1, y1: y1 };
+}
+function polysMarkup(polys, S, cx, cy, isContact) {
+  return polys.map(p => {
+    const pts = p.pts.map(q => (q[0] * S + cx).toFixed(2) + ',' + (q[1] * S + cy).toFixed(2)).join(' ');
+    const mark = isContact?.(p);
+    const fill = typeof mark === 'string' ? mark : mark ? 'var(--warm)' : 'hsl(222 62% ' + (30 + 44 * p.f).toFixed(1) + '%)';
+    return '<polygon points="' + pts + '" fill="' + fill + '" stroke="#0b1430" stroke-width="1.2" stroke-linejoin="round"/>';
+  }).join('');
+}
+function voxelSVGInner(vox, P, S, size, isContact) {
+  const polys = T.voxelPolys(vox, P, centroid(vox)), b = polysBox(polys);
+  return polysMarkup(polys, S, size / 2 - (b.x0 + b.x1) / 2 * S, size / 2 - (b.y0 + b.y1) / 2 * S, isContact);
+}
+function fitScale(vox, P, size) {
+  const b = polysBox(T.voxelPolys(vox, P, centroid(vox)));
+  return Math.min(size * 0.86 / (b.x1 - b.x0), size * 0.86 / (b.y1 - b.y0));
+}
+const oq = { level: 'easy', q: null, done: false, right: 0, total: 0, streak: 0, times: [], phi: -45, theta: -35 };
+const otimer = QTimer('odd', $('#tab-odd'), () => oddFinish(-1));
+function showOddComparison(open) {
+  $('#oddViewer').hidden = !open;
+  $('#oddChoices').classList.toggle('is-comparing', open);
+  const button = $('#oddCompare');
+  button.setAttribute('aria-expanded', String(open));
+  button.textContent = open ? 'กลับไปดูตัวเลือก' : 'เทียบภาพแบบหมุนได้';
+}
+$('#oddCompare').addEventListener('click', () => {
+  if (oq.done) showOddComparison($('#oddViewer').hidden);
+});
+function newOdd() {
+  oq.q = T.makeOddQuestion(oq.level); oq.done = false; otimer.start();
+  const q = oq.q;
+  const S = Math.min(...[q.orig, ...q.images.map(im => im.vox)].map(vox => fitScale(vox, T.ISO, 140)));
+  $('#oddReference').innerHTML = voxelSVGInner(q.orig, T.ISO, S, 140);
+  $('#oddChoices').innerHTML = q.images.map((im, i) =>
+    '<button class="choice" type="button" data-i="' + i + '" aria-label="ภาพ ' + LET[i] + '"><span class="ltr">' + LET[i] + '</span>' +
+    '<svg viewBox="0 0 140 140" aria-hidden="true">' + voxelSVGInner(im.vox, T.ISO, S, 140) + '</svg><span class="why"></span></button>').join('');
+  $('#oddFb').innerHTML = '<p>เฉลยจะแสดงหลังเลือกคำตอบ</p>'; showOddComparison(false); $('#oddCompare').disabled = true; $('#oddNext').disabled = true;
+  $('#oddScore').textContent = scoreText(oq);
+}
+function renderViewer() {
+  const q = oq.q, P = T.makeProj(oq.phi, oq.theta);
+  const S = Math.min(fitSphere(q.orig), fitSphere(q.odd));
+  $('#vOrig').innerHTML = voxelSVGInner(q.orig, P, S, 200);
+  $('#vOdd').innerHTML = voxelSVGInner(q.odd, P, S, 200);
+}
+function fitSphere(vox) {
+  const c = centroid(vox); let r = 0;
+  vox.forEach(v => { r = Math.max(r, Math.hypot(v[0] - c[0], v[1] - c[1], v[2] - c[2])); });
+  return 92 / (r + 0.87);
+}
+$('#oddChoices').addEventListener('click', e => {
+  const b = e.target.closest('.choice'); if (!b || oq.done) return;
+  oddFinish(+b.dataset.i);
+});
+function oddFinish(i) {
+  oq.done = true;
+  const sec = otimer.stop(), q = oq.q, ok = i === q.answer;
+  oq.times.push(sec);
+  oq.total++; if (ok) { oq.right++; oq.streak++; } else oq.streak = 0;
+  $$('#oddChoices .choice').forEach((el, k) => {
+    el.disabled = true;
+    if (k === q.answer) { el.classList.add('ok'); $('.why', el).textContent = q.type === 'mirror' ? 'ภาพสะท้อนกระจก' : 'มีลูกบาศก์ย้ายตำแหน่ง'; }
+    else if (k === i) el.classList.add('bad');
+  });
+  const why = q.type === 'mirror'
+    ? 'ภาพ ' + LET[q.answer] + ' เป็นภาพสะท้อนกระจกของวัตถุเดิม จึงหมุนอย่างไรก็ซ้อนทับกับภาพอื่นไม่ได้'
+    : 'ภาพ ' + LET[q.answer] + ' มีลูกบาศก์หนึ่งก้อนย้ายไปอยู่ตำแหน่งอื่น ลองนับก้อนที่ติดกันของแต่ละภาพเทียบกัน';
+  $('#oddFb').innerHTML = '<p><strong class="' + (ok ? 'good' : 'bad') + '">' + (ok ? 'ถูกต้อง' : i < 0 ? 'หมดเวลา' : 'ยังไม่ใช่') + '</strong> คำตอบคือภาพ ' + LET[q.answer] + ' · ใช้เวลา ' + Math.round(sec) + ' วินาที</p><p>' + why + '</p>';
+  $('#oddCompare').disabled = false; $('#oddNext').disabled = false;
+  oq.phi = -45; oq.theta = -35; renderViewer();
+  $('#oddScore').textContent = scoreText(oq);
+}
+(function () {
+  const box = $('#vpair'); let d = null;
+  bindViewArrows(box, (x, y) => { oq.phi += x; oq.theta = Math.max(-90, Math.min(90, oq.theta + y)); renderViewer(); });
+  box.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, phi: oq.phi, theta: oq.theta }; try { box.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
+  box.addEventListener('pointermove', e => {
+    if (!d) return;
+    oq.phi = d.phi + (e.clientX - d.x) * 0.6;
+    oq.theta = Math.max(-90, Math.min(90, d.theta + (e.clientY - d.y) * 0.6));
+    renderViewer();
+  });
+  const end = () => { d = null; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+})();
+$('#oddNext').addEventListener('click', newOdd);
+$('#oddLevel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  oq.level = b.dataset.lv;
+  $$('#oddLevel button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  newOdd();
+});
+
+/* ================= ROTATION ANALOGY ================= */
+const PRACTICE_LENGTH = 50;
+const EXAM_LENGTH = 10;
+const AXIS_LESSONS = ['แกน X พาดจากซ้ายไปขวา ด้านหน้าจะพลิกขึ้นหรือลง', 'แกน Y ตั้งจากบนลงล่าง ด้านหน้าจะหันซ้ายหรือขวา', 'แกน Z พุ่งออกจากจอ มองจากด้านหน้าจะเห็นการหมุนตามหรือทวนเข็มนาฬิกา'];
+const rq = { stage: 0, practice: Array.from({ length: 3 }, () => ({ answered: 0, right: 0 })), exam: [], q: null, done: false, right: 0, total: 0, streak: 0, times: [], S: 60 };
+const rtimer = QTimer('rot', $('#tab-rot'), () => rotFinish(-1), () => rq.stage === 3);
+const rotFig = v => '<svg viewBox="0 0 140 140" aria-hidden="true">' + voxelSVGInner(v, T.ISO, rq.S, 140) + '</svg>';
+const ROT_WHY = { partial: 'หมุนไม่ครบทุกรอบ', order: 'สลับลำดับการหมุน', rot: 'หมุนไม่ตรงกับตัวอย่าง', same: 'ยังไม่ได้หมุนเลย', mirror: 'เป็นภาพสะท้อนกระจก', move: 'มีลูกบาศก์ย้ายตำแหน่ง' };
+function newRot() {
+  const exam = rq.stage === 3;
+  rq.q = T.makeRotQuestion(exam && rq.exam.length >= 5 ? 'hard' : 'easy', undefined, exam ? undefined : rq.stage);
+  rq.done = false;
+  $('#rotQuestion').hidden = false;
+  $('#rotClock').hidden = !exam;
+  $('#rotTimeBar').hidden = !exam;
+  $('#rotTitle').textContent = exam ? 'ข้อสอบจำลอง' : 'ฝึกหมุนรอบแกน ' + 'XYZ'[rq.stage];
+  $('#rotText').textContent = exam
+    ? 'ดูการหมุนของรูปตัวอย่าง แล้วเลือกผลลัพธ์เมื่อหมุนรูปในโจทย์แบบเดียวกัน'
+    : 'สังเกตว่ารูปตัวอย่างหมุนรอบแกน ' + 'XYZ'[rq.stage] + ' อย่างไร แล้วลองเลือกผลลัพธ์ของรูปในโจทย์';
+  $('#rotGuide').textContent = exam ? '10 ข้อ · เฉลยทันทีหลังตอบ · สรุปคะแนนเมื่อจบชุด' : AXIS_LESSONS[rq.stage] + ' · แบบฝึก 50 ข้อ';
+  $$('#rotPath button').forEach((button, i) => {
+    button.setAttribute('aria-pressed', String(i === rq.stage));
+  });
+  $$('#rotBarXYZ .xg').forEach((group, i) => { group.hidden = !exam && i !== rq.stage; });
+  rtimer.start();
+  updateRotStatus();
+  const q = rq.q;
+  rq.S = Math.min.apply(null, q.frames.concat([q.B], q.choices.map(c => c.vox)).map(v => fitScale(v, T.ISO, 140)));
+  const an = $('#rotAnalogy');
+  const figure = (shape, label) => '<div class="afig" role="img" aria-label="' + label + '">' + rotFig(shape) + '</div>';
+  const arrow = '<span class="arrow" aria-hidden="true">→</span>';
+  const pair = (label, before, after) => '<div class="rotation-pair"><p class="rotation-pair-label">' + label + '</p>' + before + arrow + after + '</div>';
+  const unknown = '<div class="afig unk" id="rotUnk" role="img" aria-label="ภาพที่ต้องหา"><svg viewBox="0 0 140 140" aria-hidden="true"><text x="70" y="98" text-anchor="middle" font-size="84" font-weight="600" fill="currentColor">?</text></svg></div>';
+  const h = pair('ตัวอย่างการหมุน', figure(q.A, 'ตัวอย่างก่อนหมุน'), figure(q.A1, 'ตัวอย่างหลังหมุน')) +
+    pair('หมุนรูปนี้แบบเดียวกัน', figure(q.B, 'รูปที่ต้องหมุน'), unknown);
+  an.innerHTML = h;
+  $('#rotChoices').innerHTML = q.choices.map((c, i) =>
+    '<button class="choice" type="button" data-i="' + i + '" aria-label="ตัวเลือก ' + LET[i] + '"><span class="ltr">' + LET[i] + '</span>' + rotFig(c.vox) + '<span class="why"></span></button>').join('');
+  $('#rotFb').textContent = 'เฉลยจะแสดงหลังเลือกคำตอบ';
+  const next = $('#rotNext');
+  next.textContent = 'ข้อต่อไป';
+  next.disabled = true;
+  $('#rotMode [data-m="' + r3.mode + '"]').click();
+}
+$('#rotChoices').addEventListener('click', e => {
+  const b = e.target.closest('.choice'); if (!b || rq.done) return;
+  rotFinish(+b.dataset.i, e.detail === 0);
+});
+function updateRotStatus() {
+  const practice = rq.practice[rq.stage];
+  $('#rotScore').textContent = rq.stage === 3
+    ? 'ข้อ ' + Math.min(EXAM_LENGTH, rq.exam.length + (rq.done ? 0 : 1)) + ' / ' + EXAM_LENGTH
+    : 'ข้อ ' + (practice.answered + (rq.done ? 0 : 1)) + ' / ' + PRACTICE_LENGTH + ' · ตอบถูก ' + practice.right;
+}
+function rotationExplanation(q) {
+  return q.steps.length > 1
+    ? q.steps.map(step => step.label).join(' → ')
+    : q.desc.deg + '° รอบ' + q.desc.where + ' · ' + q.desc.dir;
+}
+function rotFinish(i, keyboard = false) {
+  rq.done = true;
+  const sec = rtimer.stop(), q = rq.q, ok = i === q.answer;
+  const exam = rq.stage === 3;
+  if (exam) {
+    rq.exam.push({ q, i, sec });
+    $('#rotLimit').disabled = true;
+  } else {
+    const practice = rq.practice[rq.stage];
+    practice.answered++;
+    if (ok) practice.right++;
+  }
+  $$('#rotChoices .choice').forEach((el, k) => {
+    el.disabled = true;
+    if (k === q.answer) el.classList.add('ok'); else if (k === i) el.classList.add('bad');
+    $('.why', el).textContent = k === q.answer ? 'คำตอบที่ถูก' : ROT_WHY[q.choices[k].info.kind];
+  });
+  const unk = $('#rotUnk'); unk.classList.remove('unk'); unk.classList.add('shown'); unk.setAttribute('aria-label', 'รูปทรงคำตอบ ' + LET[q.answer]); unk.innerHTML = rotFig(q.choices[q.answer].vox);
+  $('#rotFb').innerHTML = '<p><strong class="' + (ok ? 'good' : 'bad') + '">' + (ok ? 'ถูกต้อง' : i < 0 ? 'หมดเวลา' : 'ยังไม่ใช่') + '</strong> คำตอบคือภาพ ' + LET[q.answer] + ' · ใช้เวลา ' + Math.round(sec) + ' วินาที</p>' +
+    '<p>' + rotationExplanation(q) + '</p>';
+  let nextLabel = 'ข้อต่อไป';
+  if (exam && rq.exam.length === EXAM_LENGTH) nextLabel = 'ดูผลข้อสอบ';
+  if (!exam && rq.practice[rq.stage].answered === PRACTICE_LENGTH) {
+    nextLabel = rq.stage === 2 ? 'ไปที่ข้อสอบจำลอง' : 'ไปฝึกแกน ' + 'XYZ'[rq.stage + 1];
+  }
+  $('#rotNext').textContent = nextLabel;
+  $('#rotNext').disabled = false;
+  if (keyboard) $('#rotNext').focus();
+  updateRotStatus();
+  // Leave the current 3D pose in place so the learner can compare it with the answer.
+}
+function showExamResults() {
+  const right = rq.exam.filter(({ q, i }) => q.answer === i).length;
+  $('#rotQuestion').hidden = true;
+  $('#rotResults').hidden = false;
+  $('#rotResultScore').textContent = 'ตอบถูก ' + right + ' จาก ' + EXAM_LENGTH + ' ข้อ';
+  $('#rotReview').innerHTML = rq.exam.map(({ q, i, sec }, index) => {
+    const selected = i < 0 ? 'หมดเวลา' : 'เลือกข้อ ' + LET[i];
+    const correct = i === q.answer;
+    const objects = [q.A, q.A1, q.B, q.choices[q.answer].vox];
+    rq.S = Math.min(...objects.map(v => fitScale(v, T.ISO, 140)));
+    const labels = ['ตัวอย่างก่อนหมุน', 'ตัวอย่างหลังหมุน', 'รูปในโจทย์', 'ผลลัพธ์ที่ถูก'];
+    const status = correct ? 'ถูก' : i < 0 ? 'หมดเวลา' : 'ผิด';
+    return '<details><summary>ข้อ ' + (index + 1) + ' · <strong class="' + (correct ? 'good' : 'bad') + '"><span aria-hidden="true">' + (correct ? '✓' : i < 0 ? '◷' : '✗') + '</span><span class="review-status-label">' + status + '</span></strong> · เฉลยข้อ ' + LET[q.answer] +
+      '</summary><p>' + selected + ' · คำตอบ ' + LET[q.answer] + ' · ' + Math.round(sec) + ' วินาที</p><p>' +
+      rotationExplanation(q) + '</p><div class="review-shapes">' +
+      objects.map((v, index) => '<figure>' + rotFig(v) + '<figcaption>' + labels[index] + '</figcaption></figure>').join('') +
+      '</div></details>';
+  }).join('');
+  $('#rotResultScore').focus();
+}
+function selectRotStage(stage) {
+  if (stage === rq.stage) return;
+  rq.stage = stage;
+  const practice = rq.practice[stage];
+  if (practice?.answered === PRACTICE_LENGTH) rq.practice[stage] = { answered: 0, right: 0 };
+  $('#rotResults').hidden = true;
+  if (stage === 3 && rq.exam.length === EXAM_LENGTH) showExamResults();
+  else newRot();
+  if (!$('#rotQuestion').hidden) $('#rotTitle').focus();
+}
+$('#rotNext').addEventListener('click', () => {
+  if (rq.stage === 3 && rq.exam.length === EXAM_LENGTH) showExamResults();
+  else if (rq.stage < 3 && rq.practice[rq.stage].answered === PRACTICE_LENGTH) selectRotStage(rq.stage + 1);
+  else { newRot(); $('#rotText').focus(); }
+});
+$('#rotPath').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (button) selectRotStage(+button.dataset.stage);
+});
+$('#rotRetry').addEventListener('click', () => {
+  rq.exam = [];
+  $('#rotLimit').disabled = false;
+  $('#rotResults').hidden = true;
+  newRot();
+  $('#rotText').focus();
+});
+
+/* ---- 3D view: sample rotation animation, or turn the objects yourself about the world X / Y / Z axes ---- */
+const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const r3 = { yaw: -45, pitch: -35.264, t: 0, raf: 0, mode: 'flat', obj: [null, null], U: I3, moves: 0 };
+const FACE = { '0,0,1': 'translateZ(H)', '0,0,-1': 'rotateY(180deg) translateZ(H)', '1,0,0': 'rotateY(90deg) translateZ(H)', '-1,0,0': 'rotateY(-90deg) translateZ(H)', '0,-1,0': 'rotateX(90deg) translateZ(H)', '0,1,0': 'rotateX(-90deg) translateZ(H)' };
+const TONE = { '0,-1,0': 'hsl(222 62% 74%)', '0,0,1': 'hsl(222 62% 54%)', '-1,0,0': 'hsl(222 62% 62%)', '1,0,0': 'hsl(222 62% 42%)', '0,0,-1': 'hsl(222 62% 36%)', '0,1,0': 'hsl(222 62% 28%)' };
+const WORLD = [{ a: [1, 0, 0], c: '#e03131' }, { a: [0, 1, 0], c: '#2f9e44' }, { a: [0, 0, 1], c: '#1c7ed6' }];
+const mul3 = (A, B) => A.map((_, i) => [0, 1, 2].map(j => A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j]));
+const m3 = R => 'matrix3d(' + [R[0][0], R[1][0], R[2][0], 0, R[0][1], R[1][1], R[2][1], 0, R[0][2], R[1][2], R[2][2], 0, 0, 0, 0, 1].join(',') + ')';
+function worldRot(ax, s) {  /* +90deg: X front goes up, Y front goes right, Z clockwise (same words as the sample's direction text) */
+  return ax === 0 ? [[1, 0, 0], [0, 0, -s], [0, s, 0]] : ax === 1 ? [[0, 0, s], [0, 1, 0], [-s, 0, 0]] : [[0, -s, 0], [s, 0, 0], [0, 0, 1]];
+}
+function r3Cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function r3Unit(a) { const m = Math.hypot(a[0], a[1], a[2]); return a.map(x => x / m); }
+function r3Axis(axis, L, color, w, withDot) {
+  const g = document.createElement('div'); g.className = 'raxg';
+  const h = Math.abs(axis[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const p = r3Unit(r3Cross(axis, h)), q = r3Cross(axis, p);
+  [[p, q], [q, p]].forEach(pr => {
+    const r = document.createElement('i'); r.className = 'rib';
+    r.style.cssText = 'background:' + color + ';height:' + w + 'px;left:' + (-L) + 'px;top:' + (-w / 2) + 'px;width:' + (2 * L) + 'px;transform:matrix3d(' + [axis[0], axis[1], axis[2], 0, pr[0][0], pr[0][1], pr[0][2], 0, pr[1][0], pr[1][1], pr[1][2], 0, 0, 0, 0, 1].join(',') + ')';
+    g.appendChild(r);
+  });
+  if (withDot) {
+    const dot = document.createElement('div'); dot.className = 'rdot';
+    dot.style.transform = 'translate3d(' + axis.map(x => x * L).join('px,') + 'px)';
+    ['', 'rotateY(90deg)', 'rotateX(90deg)'].forEach(t => { const d = document.createElement('i'); d.style.cssText = 'background:' + color + ';left:-6px;top:-6px;width:12px;height:12px;transform:' + t; dot.appendChild(d); });
+    g.appendChild(dot);
+  }
+  return g;
+}
+function r3Object(host, vox, u, q, showHelp) {
+  host.innerHTML = '';
+  const c = centroid(vox), set = new Set(vox.map(T.key)), obj = document.createElement('div'); obj.className = 'robj' + (r3.mode === 'free' ? ' smooth' : '');
+  vox.forEach(v => {
+    const ve = document.createElement('div'); ve.className = 'rvox';
+    ve.style.transform = 'translate3d(' + [0, 1, 2].map(i => (v[i] - c[i]) * u).join('px,') + 'px)';
+    T.AX.forEach(n => {
+      if (set.has(T.key([v[0] + n[0], v[1] + n[1], v[2] + n[2]]))) return;
+      const k = T.key(n), f = document.createElement('i'); f.className = 'rf';
+      f.style.cssText = 'width:' + u + 'px;height:' + u + 'px;left:' + (-u / 2) + 'px;top:' + (-u / 2) + 'px;background:' + TONE[k] + ';transform:' + FACE[k].replace('H', (u / 2) + 'px');
+      ve.appendChild(f);
+    });
+    obj.appendChild(ve);
+  });
+  if (showHelp && r3.mode === '3d' && q.steps.length === 1) host.appendChild(r3Axis(q.desc.axis, u * 3.3, 'var(--warm)', 3, true));
+  if (showHelp && (r3.mode === 'free' || (r3.mode === '3d' && q.steps.length > 1))) WORLD.forEach((w, i) => { if (rq.stage === 3 || i === rq.stage) host.appendChild(r3Axis(w.a, u * 3.3, w.c, 2, false)); });
+  host.appendChild(obj);
+  return obj;
+}
+function r3Orbit() { $$('.rorbit').forEach(o => { o.style.transform = 'rotateX(' + r3.pitch + 'deg) rotateY(' + r3.yaw + 'deg)'; }); }
+function r3Apply(t) {
+  r3.t = t;
+  const st = rq.q.steps, k = st.length, x = Math.min(k, Math.max(0, t) * k), s = Math.min(k - 1, Math.floor(x)), f = x - s;
+  let R = I3; for (let i = 0; i < s; i++) R = mul3(st[i].M, R);
+  const tr = 'rotate3d(' + st[s].axis.join(',') + ',' + (st[s].deg * f) + 'deg) ' + m3(R);
+  if (r3.obj[0]) r3.obj[0].style.transform = tr;
+  if (r3.obj[1]) r3.obj[1].style.transform = tr;
+  $('#rotT').value = Math.round(t * 100);
+  $('#rotPlay').textContent = t >= 1 ? 'เล่นอีกครั้ง' : 'เล่น';
+}
+function r3Free() {
+  const m = m3(r3.U);
+  if (r3.obj[0]) r3.obj[0].style.transform = m;
+  if (r3.obj[1]) r3.obj[1].style.transform = m;
+}
+function r3Stop() { if (r3.raf) cancelAnimationFrame(r3.raf); r3.raf = 0; }
+function r3Anim(target, ms) {
+  r3Stop();
+  if (reduce.matches) { r3Apply(target); return; }
+  const from = r3.t, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    r3Apply(from + (target - from) * e);
+    r3.raf = k < 1 ? requestAnimationFrame(step) : 0;
+  };
+  r3.raf = requestAnimationFrame(step);
+}
+function r3Build() {
+  if (r3.mode === 'flat' || !rq.q) return;
+  r3Stop();
+  const q = rq.q, cell = $('#rorbA').parentNode, cw = cell.clientWidth || 200, ch = cell.clientHeight || 200;
+  // A bounding sphere keeps the models in view at any rotation angle.
+  const radius = Math.max(...[q.A, q.B].map(vox => {
+    const center = centroid(vox);
+    return Math.max(...vox.map(v => Math.hypot(...v.map((coord, i) => Math.abs(coord - center[i]) + 0.5))));
+  }));
+  const u = Math.max(1, Math.floor(Math.min(cw / Math.max(6.8, radius * 2.5), (ch - 28) / (radius * 2.15))));
+  r3.obj[0] = r3Object($('#rorbA'), q.A, u, q, true);
+  r3.obj[1] = r3Object($('#rorbB'), q.B, u, q, rq.done);
+  r3Orbit();
+  if (r3.mode === 'free') r3Free();
+  else {
+    $('#rotNote').textContent = q.steps.length > 1 ? 'ตัวอย่างหมุน ' + q.steps.length + ' รอบ · เส้นแดง/เขียว/น้ำเงินคือแกน X/Y/Z กดเล่นเพื่อดูทีละรอบ ลากเพื่อหมุนมุมมอง' : 'ตัวอย่างหมุน ' + q.desc.deg + '° รอบ' + q.desc.where + ' · ' + q.desc.dir + ' · จุดสีส้มคือปลายแกน ลากเพื่อหมุนมุมมอง';
+    r3Apply(0);
+  }
+}
+function r3Reset() { r3.U = I3; r3.moves = 0; }
+$('#rotMode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  r3.mode = b.dataset.m;
+  $$('#rotMode button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  $('#rotAnalogy').hidden = r3.mode === '3d'; $('#rotR3d').hidden = r3.mode === 'flat';
+  $('#rotBarPlay').hidden = r3.mode !== '3d'; $('#rotBarXYZ').hidden = r3.mode !== 'free';
+  $('#rotNote').hidden = r3.mode !== '3d';
+  r3Reset(); r3Build();
+});
+$('#rotBarXYZ').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'rotU0') r3Reset();
+  else { r3.U = mul3(worldRot(+b.dataset.ax, +b.dataset.s), r3.U); r3.moves++; }
+  r3Free();
+});
+$('#rotPlay').addEventListener('click', () => { if (r3.t >= 1) r3Apply(0); r3Anim(1, 1500 * rq.q.steps.length * (1 - r3.t) + 200); });
+$('#rotReset').addEventListener('click', () => { r3Stop(); r3Apply(0); });
+$('#rotT').addEventListener('input', e => { r3Stop(); r3Apply(+e.target.value / 100); });
+(function () {
+  const box = $('#rotDrag'); let d = null;
+  bindViewArrows(box, (x, y) => { r3.yaw += x; r3.pitch = Math.max(-90, Math.min(90, r3.pitch + y)); r3Orbit(); });
+  box.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, yaw: r3.yaw, pitch: r3.pitch }; try { box.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
+  box.addEventListener('pointermove', e => {
+    if (!d) return;
+    r3.yaw = d.yaw + (e.clientX - d.x) * 0.55;
+    r3.pitch = Math.max(-90, Math.min(90, d.pitch - (e.clientY - d.y) * 0.55));
+    r3Orbit();
+  });
+  const end = () => { d = null; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+})();
+const rotationToolbar = $(".rotation-toolbar");
+const mainContent = $("#mainContent");
+mainContent.addEventListener("scroll", () => {
+  if (document.body.dataset.tab !== "rot") return;
+  const top = rotationToolbar.getBoundingClientRect().top;
+  const viewportTop = mainContent.getBoundingClientRect().top;
+  rotationToolbar.classList.toggle("is-clipped", top < viewportTop);
+}, { passive: true });
+
+/* ================= MISSING COMPONENT ================= */
+const pieceShapes = [
+  [[0,0,0],[1,0,0],[2,0,0],[3,0,0]],
+  [[0,0,0],[1,0,0],[2,0,0],[0,0,1]],
+  [[0,0,0],[1,0,0],[0,0,1],[1,0,1]],
+  [[0,0,0],[1,0,0],[2,0,0],[1,0,1]],
+  [[0,0,0],[1,0,0],[1,0,1],[2,0,1]],
+  [[0,0,0],[1,0,0],[0,0,1],[0,-1,0]]
+];
+function pieceSurface({ normal }) {
+  return normal[1] === -1 ? "var(--piece-paper)" : normal[0] ? "var(--piece-side)" : "var(--piece-edge)";
+}
+function piecePattern(id) {
+  return '<defs><pattern id="' + id + '" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="var(--piece-paper)"/><circle cx="1.5" cy="1.5" r=".85" fill="var(--piece-band-dark)"/><circle cx="4" cy="4" r=".65" fill="var(--piece-band-dark)"/></pattern></defs>';
+}
+const pieceLetters = [...LET, 'จ'];
+const pieceState = { level: 'easy', total: 0, right: 0, answer: -1, done: false, last: -1 };
+const piecePermutations = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+const pieceTimer = QTimer('piece', $('#tab-piece'), () => finishPiece(-1));
+$('#pieceLevel').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || button.dataset.level === pieceState.level) return;
+  pieceState.level = button.dataset.level;
+  $$('#pieceLevel button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+  newPiece();
+});
+function newPiece() {
+  const hard = pieceState.level === 'hard';
+  $('#piecePrompt').textContent = hard
+    ? 'หมุนชิ้นส่วนในใจ แล้วเทียบตำแหน่งแถบดำ เทา และลายจุดกับรอยต่อ'
+    : 'ชิ้นส่วนใดหายไปจากรูปเต็ม ลองเทียบตำแหน่งแถบดำและเทากับรอยต่อ';
+  $('#pieceLimit').disabled = false;
+  const base = [[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,0,1],[1,0,1],[2,0,1],[3,0,1]];
+  base.push(T.rndInt(2) ? [0,0,2] : [3,0,2]);
+  const order = T.shuffle(pieceShapes.map((_, index) => index), T.rndInt);
+  const selected = order.find(index => index !== pieceState.last);
+  const removed = pieceShapes[selected].map(([x,y,z]) => [x,y-1,z]);
+  const contact = removed.filter(cell => cell[1] === -1);
+  const region = new Map(T.shuffle(contact, T.rndInt).slice(0, 3).map(([x,,z], i) => [x + "," + z, i]));
+  const choices = T.shuffle(piecePermutations.slice(), T.rndInt).slice(0, 5);
+  const dotted = hard;
+  const markedSurface = (pattern, id, x, z) => {
+    const slot = region.get(x + "," + z);
+    if (slot === undefined) return "var(--piece-paper)";
+    return ["var(--piece-band-dark)", "var(--piece-band-light)", dotted ? "url(#" + id + ")" : "var(--piece-paper)"][pattern[slot]];
+  };
+  pieceState.last = selected;
+  pieceState.answer = T.rndInt(choices.length);
+  pieceState.done = false;
+  const full = base.concat(removed), removedKeys = new Set(removed.map(T.key));
+  const scale = fitScale(full, T.ISO, 160);
+  const turn = T.rndInt(2) ? 1 : -1;
+  const choiceShape = hard ? T.rotVox(removed, T.worldRot(1, turn)) : removed;
+  const choiceScale = fitScale(choiceShape, T.ISO, 140);
+  const sourceCell = new Map(choiceShape.map((cell, i) => [T.key(cell), removed[i]]));
+  $('#pieceFull').innerHTML = voxelSVGInner(full, T.ISO, scale, 160, pieceSurface);
+  $('#pieceRest').innerHTML = piecePattern('piece-rest-dots') + voxelSVGInner(base, T.ISO, scale, 160, face => {
+    const neighbor = face.cell.map((coord, i) => coord + face.normal[i]);
+    return removedKeys.has(T.key(neighbor)) ? markedSurface(choices[pieceState.answer], 'piece-rest-dots', neighbor[0], neighbor[2]) : pieceSurface(face);
+  });
+  $('#pieceChoices').innerHTML = choices.map((pattern, i) => {
+    const id = 'piece-choice-dots-' + i;
+    const figure = voxelSVGInner(choiceShape, T.ISO, choiceScale, 140, face => {
+      if (face.normal[1] !== -1) return pieceSurface(face);
+      const [x,,z] = sourceCell.get(T.key(face.cell));
+      return markedSurface(pattern, id, x, z);
+    });
+    return '<button class="choice" type="button" data-i="' + i + '" aria-label="ชิ้นส่วน ' + pieceLetters[i] + '"><span class="ltr">' +
+      pieceLetters[i] + '</span><svg viewBox="0 0 140 140" aria-hidden="true">' + piecePattern(id) + figure + '</svg><span class="why"></span></button>';
+  }).join('');
+  $('#pieceScore').textContent = 'ข้อ ' + (pieceState.total + 1) + ' · ตอบถูก ' + pieceState.right;
+  $('#pieceFeedback').textContent = 'เฉลยจะแสดงหลังเลือกคำตอบ';
+  $('#pieceNext').disabled = true;
+  pieceTimer.start();
+}
+$('#pieceChoices').addEventListener('click', event => {
+  const choice = event.target.closest('.choice');
+  if (choice) finishPiece(Number(choice.dataset.i), event.detail === 0);
+});
+function finishPiece(index, keyboard = false) {
+  if (pieceState.done) return;
+  const seconds = Math.round(pieceTimer.stop());
+  $('#pieceLimit').disabled = true;
+  const correct = index === pieceState.answer;
+  pieceState.done = true;
+  pieceState.total++;
+  if (correct) pieceState.right++;
+  $$('#pieceChoices .choice').forEach((button, i) => {
+    button.disabled = true;
+    if (i === pieceState.answer) {
+      button.classList.add('ok');
+      $('.why', button).textContent = 'คำตอบที่ถูก';
+    } else if (i === index) {
+      button.classList.add('bad');
+      $('.why', button).textContent = 'คำตอบที่เลือก';
+    }
+  });
+  $('#pieceScore').textContent = 'ข้อ ' + pieceState.total + ' · ตอบถูก ' + pieceState.right;
+  const result = correct ? '✓ ถูกต้อง' : index < 0 ? 'หมดเวลา' : '✗ ยังไม่ใช่';
+  $('#pieceFeedback').textContent = result + ' · คำตอบคือข้อ ' + pieceLetters[pieceState.answer] + ' · ใช้เวลา ' + seconds + ' วินาที';
+  const next = $('#pieceNext');
+  next.disabled = false;
+  if (keyboard) next.focus({ preventScroll: true });
+}
+$('#pieceNext').addEventListener('click', newPiece);
+
+/* ================= start ================= */
+lab.netIdx = startIdx;
+showTab(location.hash.slice(1));
+labLoad(labNetCells(startIdx), { t: 0, play: true, netIdx: startIdx });
+orbitApply();
+newFold();
+newOdd();
+newRot();
+newPiece();
+})();
+
+</script>
+
+</body></html>
